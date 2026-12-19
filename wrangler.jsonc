@@ -10,8 +10,8 @@
   "vars": {
     "AI_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
     "LIVE_RUNS_PER_DAY": "5",
-    "SIGNALS_PACK": "",
-    "PATTERNS_PACK": ""
+    "SIGNALS_PACK": "adcad800-dd81-4fce-8fa2-9db83816c28e",
+    "PATTERNS_PACK": "42a597fb-b176-42f0-a721-a208dca63084"
   }
   // Secrets (wrangler secret put): MEKO_API_KEY, ADMIN_TOKEN.
 }

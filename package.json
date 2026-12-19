@@ -1,0 +1,16 @@
+{
+  "name": "tripwire",
+  "version": "1.0.0",
+  "description": "Fraud agents that remember the attacker: four channel agents share one Meko memory to stop account takeover early.",
+  "type": "module",
+  "license": "MIT",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test",
+    "dry": "node scripts/dry.mjs",
+    "setup": "node scripts/setup-meko.mjs",
+    "bench": "node scripts/bench.mjs",
+    "deploy": "wrangler deploy"
+  }
+}

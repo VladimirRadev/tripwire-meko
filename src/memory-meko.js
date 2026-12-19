@@ -50,6 +50,7 @@ export class MekoMemory {
     for (const r of res.results ?? []) {
       const iocs = new Set(parseIocs(r.chunk_text))
       const id = r.chunk_text.match(PAT_RE)?.[0]
+      if (id?.startsWith('PAT-smoke')) continue // smoke-test patterns stay in the datapack (KB deletes 404); never trust them
       if (id) for (const x of ents) if (iocs.has(x)) hits.push({ entity: x, patternId: id })
     }
     return hits

@@ -147,7 +147,7 @@ $('live').onclick = async () => {
       if (res.done) break
       ;({ carry, sig } = res)
       const d = res.decision
-      if (d.gate) log(`<span class="pill ${d.action}">${d.action.replace('_', '-')}</span> <b>${esc(d.channel)}</b> ${esc(d.desc)} <span class="mute">risk ${d.risk}${d.recalled?.length ? `, recalled ${d.recalled.length} signals` : ''}${d.patternHits?.length ? `, pattern ${esc(d.patternHits[0].patternId)}` : ''}</span>${d.reasoning ? `<br><span class="mute">${esc(d.reasoning)}</span>` : ''}`)
+      if (d?.gate) log(`<span class="pill ${d.action}">${d.action.replace('_', '-')}</span> <b>${esc(d.channel)}</b> ${esc(d.desc)} <span class="mute">risk ${d.risk}${d.recalled?.length ? `, recalled ${d.recalled.length} signals` : ''}${d.patternHits?.length ? `, pattern ${esc(d.patternHits[0].patternId)}` : ''}</span>${d.reasoning ? `<br><span class="mute">${esc(d.reasoning)}</span>` : ''}`)
       stat.textContent = `run ${carry.runTag}: event ${i + 1}/${total}`
     }
     const o = Object.values(carry.state.outcomes)

@@ -13,7 +13,7 @@ import { mekoKey } from './key.mjs'
 const cfg = JSON.parse(readFileSync(new URL('../data/meko.json', import.meta.url), 'utf8'))
 const workerUrl = process.env.WORKER_URL ?? 'https://tripwire.vladimirradev.workers.dev'
 const adminToken = process.env.ADMIN_TOKEN ?? JSON.parse(readFileSync(`${process.env.HOME}/.config/hackathons/tripwire.json`, 'utf8')).admin_token
-const runTag = process.env.RUN_TAG ?? 'bench'
+const runTag = process.env.RUN_TAG ?? `bench${Date.now().toString(36)}`
 let days = [1, 2].map((n) => generateDay({ day: n }))
 if (process.env.SMOKE) {
   // Two victims of one ring only: checks the whole Meko path for a few dozen calls.
@@ -37,7 +37,7 @@ const baseline = { days: [] }
 // Meko run.
 const latency = {}
 const call = mekoClient({ apiKey: mekoKey(), onCall: (name, ms) => (latency[name] ??= []).push(ms) })
-const meko = new MekoMemory({ call, signalsPack: cfg.signalsPack, patternsPack: cfg.patternsPack, runTag })
+const meko = new MekoMemory({ call, signalsPack: cfg.signalsPack, patternsPack: cfg.patternsPack, runTag, ownPatternsOnly: true })
 const shadow = new LocalMemory({ shared: true })
 const recall = { signalsExpected: 0, signalsFound: 0, patternHitsExpected: 0, patternHitsFound: 0, patternHitsExtra: 0 }
 const promotions = []

@@ -79,3 +79,17 @@ test('a tool error is raised, not returned', async () => {
   }
   await assert.rejects(mekoClient({ apiKey: 'k', fetchFn })('datapack_list', {}), /conversation_id_required/)
 })
+
+test('a benchmark run trusts only its own patterns and signals', async () => {
+  const f = fakeMeko()
+  f.kb.push({ chunk_text: 'CONFIRMED ATTACK PATTERN PAT-other-1 IOCs: ip=9.9.9.9' }, { chunk_text: 'CONFIRMED ATTACK PATTERN PAT-t-10-1 IOCs: ip=9.9.9.9' })
+  const own = new MekoMemory({ call: f.call, signalsPack: 'S', patternsPack: 'P', runTag: 't', pollMs: 0, ownPatternsOnly: true })
+  const e = { id: 'e1', t: 1, account: 'a1', channel: 'login', type: 'login_fail_burst', fails: 20, ip: '9.9.9.9', ipType: 'hosting' }
+  assert.deepEqual(await own.patterns(e), [])
+  const shared = new MekoMemory({ call: f.call, signalsPack: 'S', patternsPack: 'P', runTag: 't', pollMs: 0 })
+  assert.equal((await shared.patterns(e)).length, 2)
+  // a signal another run left on the same account name is not recalled
+  await f.call('memory_add', { text: 'old', conversation_id: 'conv-t:a1', datapack_id: 'S', metadata: JSON.stringify({ kind: 'signal', account: 'a1', run: 'old' }) })
+  await own.addSignal('a1', e, 0.4)
+  assert.deepEqual((await own.signals('a1')).map((s) => s.run), ['t'])
+})

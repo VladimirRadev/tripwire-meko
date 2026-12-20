@@ -17,8 +17,9 @@ export function parseIocs(text) {
 }
 
 export class MekoMemory {
-  constructor({ call, signalsPack, patternsPack, runTag, cache = {}, pollMs = 4000, pollTries = 8 }) {
-    Object.assign(this, { call, signalsPack, patternsPack, runTag, pollMs, pollTries })
+  // ownPatternsOnly: the benchmark ignores patterns left by earlier runs, so its numbers reproduce on a reused datapack.
+  constructor({ call, signalsPack, patternsPack, runTag, cache = {}, pollMs = 4000, pollTries = 8, ownPatternsOnly = false }) {
+    Object.assign(this, { call, signalsPack, patternsPack, runTag, pollMs, pollTries, ownPatternsOnly })
     this.cache = cache
     this.cache.cases ??= {}
     this.cache.patterns ??= 0
@@ -38,7 +39,7 @@ export class MekoMemory {
     const res = await this.call('memory_search', { query: `${account} risk signals`, run_id: conv, conversation_id: conv, datapack_id: this.signalsPack, limit: 20 })
     return (res.results ?? [])
       .map((r) => ({ ...(r.metadata ?? {}), memoryId: r.id, text: r.memory }))
-      .filter((s) => s.account === account && s.kind === 'signal')
+      .filter((s) => s.account === account && s.kind === 'signal' && s.run === this.runTag)
   }
 
   async patterns(e) {
@@ -51,6 +52,7 @@ export class MekoMemory {
       const iocs = new Set(parseIocs(r.chunk_text))
       const id = r.chunk_text.match(PAT_RE)?.[0]
       if (id?.startsWith('PAT-smoke')) continue // smoke-test patterns stay in the datapack (KB deletes 404); never trust them
+      if (this.ownPatternsOnly && !new RegExp(`^PAT-${this.runTag}-\\d+$`).test(id ?? '')) continue
       if (id) for (const x of ents) if (iocs.has(x)) hits.push({ entity: x, patternId: id })
     }
     return hits
@@ -59,7 +61,7 @@ export class MekoMemory {
   async addSignal(account, e, local) {
     const conv = await this.caseOf(account)
     const text = `${account} RISK SIGNAL from the ${e.channel} agent: ${describe(e)}. Local score ${local}. ${entities(e).join(' ')}`
-    const meta = { kind: 'signal', account, channel: e.channel, t: e.t, eventId: e.id, request: e.request ?? null, entities: entities(e), local }
+    const meta = { kind: 'signal', run: this.runTag, account, channel: e.channel, t: e.t, eventId: e.id, request: e.request ?? null, entities: entities(e), local }
     await this.call('memory_add', { text, conversation_id: conv, agent_id: `tripwire-${e.channel}`, datapack_id: this.signalsPack, metadata: JSON.stringify(meta) })
   }
 

@@ -44,7 +44,7 @@ Assumption to state openly: in the baseline the label reaches only the channel t
 
 ## What counts
 
-- **Caught before takeover:** a block, or a step-up the attacker cannot pass, before the payout.
+- **Caught before takeover:** a block, or a step-up the attacker cannot pass, before the money leaves (a block at the payout itself counts, 0 steps early).
 - **Steps early:** total steps of the attack minus the step where it was stopped (0 = stopped at the payout).
 - **Money lost:** sum of completed attacker payouts.
 - **False-positive blocks:** blocks of legitimate customers. **Customer step-ups:** step-ups shown to legitimate customers.

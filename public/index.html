@@ -96,7 +96,7 @@ function render(b) {
   $('cmp').innerHTML = `<tr><th></th>${B.map((d, i) => `<th>Day ${i + 1} private</th><th>Day ${i + 1} Meko</th>`).join('')}</tr>` +
     rows.map(([label, k]) => `<tr><td>${label}</td>${B.map((d, i) => `<td>${d.summary[k]}</td><td><b>${M[i].summary[k]}</b></td>`).join('')}</tr>`).join('')
   const r = b.recall, cs = b.contextSearch
-  $('cmpnote').textContent = `Meko recalled ${r.signalsFound}/${r.signalsExpected} cross-channel signals and ${r.patternHitsFound}/${r.patternHitsExpected} pattern indicators that an in-process shared memory would return. Case notes: ${b.llm.calls} calls to ${b.model.replace('@cf/', '')} on Cloudflare Workers AI. context_search reported ${cs.tokensSaved.toLocaleString()} tokens saved over ${cs.calls} playbook lookups. Run ${b.runTag}, ${b.generatedAt.slice(0, 16).replace('T', ' ')} UTC.`
+  $('cmpnote').textContent = `Meko recalled ${r.signalsFound}/${r.signalsExpected} earlier signals on the account and ${r.patternHitsFound}/${r.patternHitsExpected} pattern indicators that an in-process shared memory would return. Case notes: ${b.llm.calls} calls to ${b.model.replace('@cf/', '')} on Cloudflare Workers AI. context_search reported ${cs.tokensSaved.toLocaleString()} tokens saved over ${cs.calls} playbook lookups. Run ${b.runTag}, ${b.generatedAt.slice(0, 16).replace('T', ' ')} UTC.`
 
   const by = (days) => Object.fromEntries(days.flatMap((d) => d.summary.perAttack).map((a) => [a.account, a]))
   const base = by(B)

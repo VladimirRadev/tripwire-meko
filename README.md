@@ -2,7 +2,7 @@
 
 **Live demo:** https://tripwire.vladimirradev.workers.dev · **Built for** ContextCon "Remember Everything" (YugabyteDB Meko), Theme 03: fraud · MIT licence
 
-A bank's fraud agents each watch one channel. The login agent sees failed logins. The support agent sees a caller who wants to change the phone number. The payments agent sees a new payee and a payout. Each signal on its own looks harmless, so an account takeover walks through all four. Tripwire gives the four agents **one shared memory in Meko**: a risk signal written by one agent is recalled by the next, and every confirmed attack becomes a pattern in a knowledge base, so the same ring is blocked at the first event on the next victim, the next day as well.
+A bank's fraud agents each watch one channel. The login agent sees failed logins. The support agent sees a caller who wants to change the phone number. The payments agent sees a new payee and a payout. Each signal on its own looks harmless, so an account takeover walks through all four. Tripwire gives the four agents **one shared memory in Meko**: a risk signal written by one agent is recalled by the next, and every confirmed attack becomes a pattern in a knowledge base, so the same ring is usually blocked at the first event on the next victim, the next day as well.
 
 ![Recorded run: baseline versus Meko](docs/img/top.png)
 
@@ -14,7 +14,7 @@ A bank's fraud agents each watch one channel. The login agent sees failed logins
 |---|---:|---:|
 | Takeovers (money left the bank) | 4 | **0** |
 | Money lost | 21,560 EUR | **0 EUR** |
-| Attacks stopped before the payout | 14 / 18 | **18 / 18** |
+| Attacks stopped before money left | 14 / 18 | **18 / 18** |
 | Mean steps early (of 5 or 6) | 1.0 | **3.44 (day 1), 3.67 (day 2)** |
 | False-positive blocks | 0 | 1 (cleared, see trace 4) |
 | Step-ups shown to real customers | 0 | 7 |
@@ -22,7 +22,7 @@ A bank's fraud agents each watch one channel. The login agent sees failed logins
 
 Meko quality, measured in the same run:
 
-- **Recall:** Meko returned 51 of 51 cross-channel signals and 14 of 14 pattern indicators that an in-process shared memory receiving the same writes would return. A pattern promoted with `memory_promote` was searchable at the first poll every time (18 of 18).
+- **Recall:** Meko returned 51 of 51 earlier signals on the account (36 of them from other channels) and 14 of 14 pattern indicators that an in-process shared memory receiving the same writes would return. A pattern promoted with `memory_promote` was searchable at the first poll every time (18 of 18).
 - **Latency (p50 / p95):** `memory_search` 707 / 833 ms, `knowledgebase_search` 540 / 620 ms, `memory_add` 389 / 564 ms, `context_search` 1,106 / 1,355 ms, `conversation_add_message` 663 / 740 ms.
 - **Calls:** 149 memory adds, 149 memory searches, 149 knowledge searches, 30 context searches, 131 trace messages in 94 case conversations, 18 promotions, 18 case-file artifacts, 30 token-usage records.
 - **Tokens:** `context_search` reported 40,000 tokens saved over the 30 playbook lookups. The case writer used 9,118 input and 2,900 output tokens for 30 notes.
@@ -61,8 +61,8 @@ The full run, every decision and every Meko id, is in [`public/data/benchmark.js
 |---|---|
 | **Use of Meko (30%)** | Conversations: one per account case, 94 in the run (`src/memory-meko.js` `caseOf`). Memory: signals via `memory_add`/`memory_search`. Learning: confirmed patterns via `memory_promote`. Knowledge: playbook document via `knowledgebase_upload_document`, patterns via `knowledgebase_search`, playbook in prompt via `context_search`. Artifacts: case files via `artifact_put`. Decision tracing: `conversation_add_message` with reasoning and plan, `track_token_usage`. Sharing: four agents (`tripwire-login`, `-support`, `-device`, `-payments`) plus `tripwire-analyst` share two datapacks. |
 | **Best use of shared memory** | The agents build on each other's learning: [docs/TRACES.md](docs/TRACES.md) traces 1 to 3 show a signal or pattern written by one agent changing another agent's decision, with the Meko ids. |
-| **Impact (25%)** | 21,560 EUR of takeovers prevented, all 18 attacks stopped, 3.4 to 3.7 steps earlier than the baseline, at the cost of 1 false-positive block in 2,000 events. |
-| **Technical execution (20%)** | 16 unit tests (`npm test`) and an offline dry run in GitHub Actions; a seeded generator, so every number reproduces; Meko recall measured against an in-process reference (51/51, 14/14); the live demo is capped by a Durable Object so the free tier cannot be exhausted; the model proxy needs a token. |
+| **Impact (25%)** | 21,560 EUR of takeovers prevented, all 18 attacks stopped, 2.4 to 2.7 steps earlier than the baseline (3.4 to 3.7 steps before the payout), at the cost of 1 false-positive block in 2,000 events. |
+| **Technical execution (20%)** | 18 unit tests (`npm test`) and an offline dry run in GitHub Actions; a seeded generator, so every number reproduces (each benchmark run gets its own tag and trusts only its own patterns and signals, so a rerun on the same datapacks is not helped by an earlier run); Meko recall measured against an in-process reference (51/51, 14/14); the live demo is capped by a Durable Object at 5 runs a day, and each signed step is accepted once, so a replayed state cannot spend the free tier; the model proxy needs a token. |
 | **Innovation (15%)** | Memory as a security control: the attacker's infrastructure is remembered across channels and across days, and a playbook rule (no SMS after a phone change) is applied because another agent's memory says the phone was changed. |
 | **Presentation (10%)** | The live page shows the comparison, the per-victim timeline, the clickable traces and a live run; the video walks through the same. |
 
@@ -76,7 +76,7 @@ Requirements: Node 22 or newer. No npm dependencies.
 
 ```sh
 git clone https://github.com/VladimirRadev/tripwire-meko && cd tripwire-meko
-npm test                     # 16 tests, offline
+npm test                     # 18 tests, offline
 node scripts/dry.mjs -v      # baseline versus shared memory, offline (in-process memory)
 ```
 

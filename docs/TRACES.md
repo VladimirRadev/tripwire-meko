@@ -4,7 +4,7 @@ Four decisions from the recorded run (`public/data/benchmark.json`, run tag `ben
 
 ## 1. A SIM swap caught at the support desk (day 1, `d1-e0360`)
 
-- **Account** `d1-acct-0214`, the third victim of ring A (SIM swap). Meko conversation `c42384e96c7a246c47d61cbfbb7afff1`, message `a5d06cf8fc95af8fed27f0f43ca1be18`.
+- **Account** `d1-acct-0214`, the second victim of ring A (SIM swap). Meko conversation `c42384e96c7a246c47d61cbfbb7afff1`, message `a5d06cf8fc95af8fed27f0f43ca1be18`.
 - **Minute 487, login agent.** 24 failed logins from the hosting IP 185.220.101.4. Local score 0.41: above the 0.3 gate, so it is saved as a risk signal (`memory_add` into the signals datapack), but below 0.6, so the login is allowed.
 - **Minute 494, support agent.** A caller asks to change the phone number to +447700900123 and passes only part of the identity check. On its own the support agent scores this 0.4.
   - `memory_search` returns the login agent's signal `d1-e0355` from 7 minutes earlier: +0.2 for a signal from another channel.

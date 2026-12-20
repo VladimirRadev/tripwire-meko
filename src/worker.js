@@ -7,6 +7,7 @@ import { step, newState } from './engine.js'
 import { MekoMemory } from './memory-meko.js'
 import { mekoClient } from './mcp.js'
 import { caseWriter, workersAi } from './writer.js'
+import { advanceStep } from './budget.js'
 
 export const LIVE_DAY = 3
 export const liveDay = () => generateDay({ day: LIVE_DAY, accounts: 24, total: 36, travellers: 1 })
@@ -50,6 +51,10 @@ async function liveStart(env) {
 async function liveStep(request, env) {
   const { carry, sig } = await request.json()
   if (!carry || sig !== (await sign(carry, env))) return json({ error: 'bad state signature' }, 400)
+  const today = new Date().toISOString().slice(0, 10).replaceAll('-', '')
+  if (!carry.runTag.startsWith(`live-${today}-`)) return json({ error: 'this live run has expired' }, 409)
+  const budget = env.BUDGET.get(env.BUDGET.idFromName('global'))
+  if (!(await budget.advance(carry.runTag, carry.index))) return json({ error: 'this step was already run' }, 409)
   const day = liveDay()
   const e = day.events[carry.index]
   if (!e) return json({ done: true })
@@ -74,5 +79,9 @@ export class Budget extends DurableObject {
     if (used >= limit) return 0
     await this.ctx.storage.put(day, used + 1)
     return used + 1
+  }
+
+  advance(runTag, index) {
+    return advanceStep(this.ctx.storage, runTag, index)
   }
 }

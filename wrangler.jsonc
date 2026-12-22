@@ -1,0 +1,17 @@
+{
+  "name": "tripwire",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  "ai": { "binding": "AI", "remote": true },
+  "durable_objects": { "bindings": [{ "name": "BUDGET", "class_name": "Budget" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Budget"] }],
+  "vars": {
+    "AI_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "LIVE_RUNS_PER_DAY": "5",
+    "SIGNALS_PACK": "adcad800-dd81-4fce-8fa2-9db83816c28e",
+    "PATTERNS_PACK": "42a597fb-b176-42f0-a721-a208dca63084"
+  }
+  // Secrets (wrangler secret put): MEKO_API_KEY, ADMIN_TOKEN.
+}

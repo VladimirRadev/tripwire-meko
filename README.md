@@ -22,7 +22,7 @@ The poster belongs to the visitor and has a link to share. The link contains onl
 | **The game** | Runs in your browser without a limit. The scores, the rules, the agents and the Meko adapter are the same files as in the benchmark (`src/score.js`, `src/engine.js`, `src/memory-meko.js`). Only the server is replaced by a small stand-in (`src/meko-local.js`). |
 | **"Run it against the real Meko cloud"** | Sends the visitor's own robbery to the real Meko cloud, event by event, and prints every call with its time and the conversation ids. Limited to 5 runs a day for all visitors, because the free plan does not renew. |
 | **The numbers below** | Two recorded runs against the real Meko cloud, every decision and every id in `public/data/`. |
-| **The bank** | Invented. The customers, the events and the thieves are synthetic. Phone numbers come from the range that is reserved for films, addresses from the range that is reserved for documentation, and the thief's account number has check digits that cannot exist. |
+| **The bank** | Invented. The customers, the events and the thieves are synthetic. The visitor's phone number comes from a range that is reserved for films, the address from a range that is reserved for documentation, and the account number has check digits that cannot exist. |
 
 ## Results
 
@@ -80,8 +80,9 @@ Requirements: Node 22 or newer. No npm dependencies.
 
 ```sh
 git clone https://github.com/VladimirRadev/tripwire-meko && cd tripwire-meko
-npm test                     # 18 tests, offline
-node scripts/dry.mjs -v      # baseline versus shared memory, offline (in-process memory)
+npm test                     # @@TESTS@@ tests, offline
+node scripts/dry.mjs -v      # private versus shared memory, offline (add -q for the harder second day)
+npm run build && npx serve public   # the game, without the cloud button
 ```
 
 Against Meko (a free Meko Cloud account, no card):
@@ -101,20 +102,25 @@ npx wrangler deploy
 ADMIN_TOKEN=... WORKER_URL=https://<your-worker>.workers.dev node scripts/bench.mjs   # the recorded run, ~8 minutes
 ```
 
-The benchmark spends about 150 searches of each kind from Meko's free allowance of 500; the live demo is capped at 5 runs a day (`LIVE_RUNS_PER_DAY`).
+One benchmark run spends about 150 of the 1,000 searches of each kind that Meko's free plan allows, and these do not renew. Set `JOURNAL=<file>`, so that a run that stops can go on without spending them twice. A visitor's cloud run spends 6 to 8, and `LIVE_RUNS_PER_DAY` allows 5 a day.
 
 ## Code map
 
 | File | What it does |
 |---|---|
 | `src/sim.js` | Seeded synthetic bank: 4 fraud rings, benign noise, hard-negative travellers |
+| `src/game.js` | The thief game: clicks become events, the poster, the share code |
+| `src/story.js` | The sentences of the game, every number read from the decision |
+| `src/live.js` | A visitor's own robbery against the real Meko cloud |
+| `src/meko-local.js` | The stand-in that answers the Meko calls in the browser |
 | `src/score.js` | Channel scores and the decision rules |
 | `src/engine.js` | Detection loop, analyst and chargeback labels, outcome accounting |
 | `src/memory-meko.js` | The Meko adapter: signals, patterns, playbook, traces, confirmations |
 | `src/memory-local.js` | In-process memory: private (baseline) or shared (reference) |
 | `src/mcp.js` | Minimal Meko MCP client over HTTP (JSON-RPC, SSE replies) |
 | `src/writer.js` | Case writer: Llama 3.3 70B on Workers AI, template fallback |
-| `src/worker.js` | Cloudflare Worker: page, live run, model proxy, daily cap |
+| `src/worker.js` | Cloudflare Worker: page, cloud run, model proxy, daily cap |
+| `public/` | The page: `thief.js`, `thief.css`, `art.js` (the drawings), `measured.html` |
 | `scripts/bench.mjs` | The recorded run: baseline and Meko, recall, latency |
 
 ## Path to production

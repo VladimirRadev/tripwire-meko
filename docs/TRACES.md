@@ -1,6 +1,6 @@
 # Decision-trace walkthroughs
 
-Four decisions from the recorded run (`public/data/benchmark.json`, run tag `bench`). Each one is a real message in a Meko conversation; the ids are given so it can be opened in Meko. One conversation holds every gated decision on one account, written by whichever channel agent made it. The same decisions can be clicked through on the live page under "Decision traces from Meko".
+Four decisions from the recorded run (`public/data/benchmark.json`, run tag `bench`). Each one is a real message in a Meko conversation; the ids are given so it can be opened in Meko. One conversation holds every gated decision on one account, written by whichever channel agent made it. The same decisions can be clicked through on the page [How we measured](https://tripwire.vladimirradev.workers.dev/measured.html) under "Decision traces from Meko". For a trace of your own, play the thief and press "Run it against the real Meko cloud": the receipt shows the conversation and message ids of your robbery.
 
 ## 1. A SIM swap caught at the support desk (day 1, `d1-e0360`)
 

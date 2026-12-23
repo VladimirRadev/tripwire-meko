@@ -35,7 +35,7 @@ async function llmProxy(request, env) {
 async function liveStart(request, env) {
   const today = new Date().toISOString().slice(0, 10)
   // Check the robbery first: a broken request must not use up one of today's runs.
-  const { code } = await request.json()
+  const { code } = (await request.json()) ?? {}
   const carry = await liveCarry(code, `live-${today.replaceAll('-', '')}-0`)
   if (!carry) return json({ error: 'Finish your robbery first.' }, 400)
   const n = await budget(env).take(today, Number(env.LIVE_RUNS_PER_DAY ?? 5))

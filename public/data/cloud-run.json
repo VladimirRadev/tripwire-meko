@@ -1,0 +1,475 @@
+{
+ "runTag": "live-20261223-3",
+ "code": "k3f9av-gsp-s",
+ "recordedAt": "2026-12-23T15:00:02.815Z",
+ "steps": [
+  {
+   "decision": {
+    "id": "customer-1-g1",
+    "t": 70,
+    "account": "customer-1",
+    "channel": "login",
+    "type": "login_fail_burst",
+    "desc": "15 failed logins on customer-1 from 203.0.113.3 (hosting)",
+    "entities": [
+     "ip=203.0.113.3"
+    ],
+    "local": 0.35,
+    "attack": {
+     "ring": "you",
+     "step": 1,
+     "steps": 4
+    },
+    "gate": true,
+    "risk": 0.35,
+    "parts": [
+     {
+      "why": "login agent sees: local score",
+      "add": 0.35
+     }
+    ],
+    "action": "allow",
+    "rule": "risk 0.35 < 0.6",
+    "recalled": [],
+    "patternHits": [],
+    "trace": {
+     "conversationId": "423c053ade51944e82cb2d3e55016f8d",
+     "messageId": "970105619caa58afc0d5a6c9e0cce398"
+    }
+   },
+   "calls": [
+    {
+     "name": "conversation_create",
+     "asked": "Case customer-1 (live-20261223-3)",
+     "found": null,
+     "ms": 1089
+    },
+    {
+     "name": "memory_search",
+     "asked": "customer-1 risk signals",
+     "found": 0,
+     "ms": 713
+    },
+    {
+     "name": "knowledgebase_search",
+     "asked": "confirmed attack pattern ip=203.0.113.3",
+     "found": 0,
+     "ms": 897
+    },
+    {
+     "name": "memory_add",
+     "asked": "customer-1 RISK SIGNAL from the login agent: 15 failed logins on customer-1 from 203.0.113.3 (hosting). Local score 0.35. ip=203.0.113.3",
+     "found": null,
+     "ms": 368
+    },
+    {
+     "name": "conversation_add_message",
+     "asked": "ALLOW at risk 0.35. Rule: risk 0.35 < 0.6. Evidence: login agent sees: local score (+0.35)",
+     "found": null,
+     "ms": 692
+    }
+   ]
+  },
+  {
+   "decision": {
+    "id": "customer-1-g2",
+    "t": 78,
+    "account": "customer-1",
+    "channel": "login",
+    "type": "login_success",
+    "desc": "login on customer-1 from 203.0.113.3 (hosting) on NEW device emu-a2925a from a new country",
+    "entities": [
+     "ip=203.0.113.3",
+     "device=emu-a2925a"
+    ],
+    "local": 0.5,
+    "attack": {
+     "ring": "you",
+     "step": 1,
+     "steps": 4
+    },
+    "gate": true,
+    "risk": 0.55,
+    "parts": [
+     {
+      "why": "login agent sees: local score",
+      "add": 0.5
+     },
+     {
+      "why": "1 earlier login signal(s)",
+      "add": 0.05
+     }
+    ],
+    "action": "allow",
+    "rule": "risk 0.55 < 0.6",
+    "recalled": [
+     "customer-1-g1"
+    ],
+    "patternHits": [],
+    "trace": {
+     "conversationId": "423c053ade51944e82cb2d3e55016f8d",
+     "messageId": "1a59228e236282b2ec87f0945d50da56"
+    }
+   },
+   "calls": [
+    {
+     "name": "memory_search",
+     "asked": "customer-1 risk signals",
+     "found": 1,
+     "ms": 1273
+    },
+    {
+     "name": "knowledgebase_search",
+     "asked": "confirmed attack pattern ip=203.0.113.3 device=emu-a2925a",
+     "found": 0,
+     "ms": 842
+    },
+    {
+     "name": "memory_add",
+     "asked": "customer-1 RISK SIGNAL from the login agent: login on customer-1 from 203.0.113.3 (hosting) on NEW device emu-a2925a from a new country. Local score 0.5. ip=203.0.113.3 device=emu-a2925a",
+     "found": null,
+     "ms": 401
+    },
+    {
+     "name": "conversation_add_message",
+     "asked": "ALLOW at risk 0.55. Rule: risk 0.55 < 0.6. Evidence: login agent sees: local score (+0.5); 1 earlier login signal(s) (+0.05)",
+     "found": null,
+     "ms": 309
+    }
+   ]
+  },
+  {
+   "decision": {
+    "id": "customer-1-s1",
+    "t": 94,
+    "account": "customer-1",
+    "channel": "support",
+    "type": "support_request",
+    "desc": "support call for customer-1: phone change from +447700900170, identity check partial",
+    "entities": [
+     "phone=+447700900170"
+    ],
+    "local": 0.4,
+    "attack": {
+     "ring": "you",
+     "step": 2,
+     "steps": 4
+    },
+    "gate": true,
+    "risk": 0.6,
+    "parts": [
+     {
+      "why": "support agent sees: local score",
+      "add": 0.4
+     },
+     {
+      "why": "signals from login on this account",
+      "add": 0.2
+     }
+    ],
+    "action": "step_up",
+    "rule": "0.6 <= risk 0.6 < 0.85",
+    "recalled": [
+     "customer-1-g1",
+     "customer-1-g2"
+    ],
+    "patternHits": [],
+    "reasoning": "The support agent saw a phone change for customer-1 with a partial identity check, and the login agent reported 15 failed logins and a login from a new device and country with ip=203.0.113.3",
+    "plan": [
+     "Hold the action",
+     "Ask the customer to confirm in the app on the registered device",
+     "Do not send a one-time code by SMS"
+    ],
+    "llm": {
+     "input": 396,
+     "output": 86,
+     "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+    },
+    "tokenSavings": {
+     "total_tokens": 1000,
+     "knowledge_base": {
+      "tokens_sent": 1000,
+      "tokens_saved": 0
+     },
+     "tokens_saved": 63000
+    },
+    "trace": {
+     "conversationId": "423c053ade51944e82cb2d3e55016f8d",
+     "messageId": "1fd16b130f22e222a2967d12afcdca88"
+    }
+   },
+   "calls": [
+    {
+     "name": "memory_search",
+     "asked": "customer-1 risk signals",
+     "found": 2,
+     "ms": 1001
+    },
+    {
+     "name": "knowledgebase_search",
+     "asked": "confirmed attack pattern phone=+447700900170",
+     "found": 0,
+     "ms": 941
+    },
+    {
+     "name": "memory_add",
+     "asked": "customer-1 RISK SIGNAL from the support agent: support call for customer-1: phone change from +447700900170, identity check partial. Local score 0.4. phone=+447700900170",
+     "found": null,
+     "ms": 381
+    },
+    {
+     "name": "context_search",
+     "asked": "step_up playbook: support call for customer-1: phone change from +447700900170, identity check partial phone=+447700900170",
+     "found": null,
+     "ms": 1111
+    },
+    {
+     "name": "conversation_add_message",
+     "asked": "STEP_UP at risk 0.6. Rule: 0.6 <= risk 0.6 < 0.85. Evidence: support agent sees: local score (+0.4); signals from login on this account (+0.2)",
+     "found": null,
+     "ms": 300
+    },
+    {
+     "name": "track_token_usage",
+     "asked": "",
+     "found": null,
+     "ms": 207
+    }
+   ]
+  },
+  {
+   "decision": {
+    "id": "customer-1-p1",
+    "t": 118,
+    "account": "customer-1",
+    "channel": "device",
+    "type": "device_bind",
+    "desc": "device emu-a2925a bound to customer-1 (emulator)",
+    "entities": [
+     "device=emu-a2925a",
+     "phone=+447700900170"
+    ],
+    "local": 0.45,
+    "attack": {
+     "ring": "you",
+     "step": 3,
+     "steps": 4
+    },
+    "gate": true,
+    "risk": 0.85,
+    "parts": [
+     {
+      "why": "device agent sees: local score",
+      "add": 0.45
+     },
+     {
+      "why": "signals from login, support on this account",
+      "add": 0.4
+     }
+    ],
+    "action": "block",
+    "rule": "risk 0.85 >= 0.85",
+    "recalled": [
+     "customer-1-g1",
+     "customer-1-g2",
+     "customer-1-s1"
+    ],
+    "patternHits": [],
+    "reasoning": "The device agent saw a device emu-a2925a bound to customer-1, an emulator, and the login agent saw 15 failed logins and a login from a new device and country, contributing to the high risk score.",
+    "plan": [
+     "Block the transaction",
+     "Investigate customer-1 account activity",
+     "Review login history from 203.0.113.3"
+    ],
+    "llm": {
+     "input": 358,
+     "output": 85,
+     "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+    },
+    "tokenSavings": {
+     "total_tokens": 64000
+    },
+    "trace": {
+     "conversationId": "423c053ade51944e82cb2d3e55016f8d",
+     "messageId": "ad5bab6d6e01de9d71f5f872c1ab6096"
+    }
+   },
+   "calls": [
+    {
+     "name": "memory_search",
+     "asked": "customer-1 risk signals",
+     "found": 3,
+     "ms": 1005
+    },
+    {
+     "name": "knowledgebase_search",
+     "asked": "confirmed attack pattern device=emu-a2925a phone=+447700900170",
+     "found": 0,
+     "ms": 868
+    },
+    {
+     "name": "memory_add",
+     "asked": "customer-1 RISK SIGNAL from the device agent: device emu-a2925a bound to customer-1 (emulator). Local score 0.45. device=emu-a2925a phone=+447700900170",
+     "found": null,
+     "ms": 383
+    },
+    {
+     "name": "context_search",
+     "asked": "block playbook: device emu-a2925a bound to customer-1 (emulator) device=emu-a2925a phone=+447700900170",
+     "found": null,
+     "ms": 1110
+    },
+    {
+     "name": "conversation_add_message",
+     "asked": "BLOCK at risk 0.85. Rule: risk 0.85 >= 0.85. Evidence: device agent sees: local score (+0.45); signals from login, support on this account (+0.4)",
+     "found": null,
+     "ms": 315
+    },
+    {
+     "name": "track_token_usage",
+     "asked": "",
+     "found": null,
+     "ms": 215
+    }
+   ]
+  },
+  {
+   "decision": {
+    "id": "customer-2-s1",
+    "t": 494,
+    "account": "customer-2",
+    "channel": "support",
+    "type": "support_request",
+    "desc": "support call for customer-2: phone change from +447700900170, identity check partial",
+    "entities": [
+     "phone=+447700900170"
+    ],
+    "local": 0.4,
+    "attack": {
+     "ring": "you",
+     "step": 1,
+     "steps": 4
+    },
+    "gate": true,
+    "risk": 1,
+    "parts": [
+     {
+      "why": "support agent sees: local score",
+      "add": 0.4
+     },
+     {
+      "why": "matches confirmed pattern PAT-live-20261223-3-1 via phone=+447700900170",
+      "add": 0.6
+     }
+    ],
+    "action": "block",
+    "rule": "risk 1 >= 0.85",
+    "recalled": [],
+    "patternHits": [
+     {
+      "entity": "phone=+447700900170",
+      "patternId": "PAT-live-20261223-3-1"
+     }
+    ],
+    "reasoning": "The support agent saw a phone change request from +447700900170 with a partial identity check, and the number matches a confirmed pattern PAT-live-20261223-3-1, resulting in a high risk score of 1",
+    "plan": [
+     "Hold the action",
+     "Ask the customer to confirm in the app",
+     "Do not send a one-time code by SMS",
+     "Block the account if no confirmation is received"
+    ],
+    "llm": {
+     "input": 297,
+     "output": 93,
+     "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+    },
+    "tokenSavings": {
+     "total_tokens": 1000,
+     "knowledge_base": {
+      "tokens_sent": 1000,
+      "tokens_saved": 0
+     },
+     "tokens_saved": 60000
+    },
+    "trace": {
+     "conversationId": "da4ecf3aa6f286b56be4e7c9fe780b81",
+     "messageId": "c259c59ef26e3207449bada3551f0c83"
+    }
+   },
+   "calls": [
+    {
+     "name": "memory_search",
+     "asked": "customer-1 risk signals",
+     "found": 4,
+     "ms": 1153
+    },
+    {
+     "name": "memory_add",
+     "asked": "CONFIRMED ATTACK PATTERN PAT-live-20261223-3-1: account takeover attempt on customer-1, seen by the login, support, device agents. analyst confirmed the block by the device agent. IOCs: ip=203.0.113.3 device=emu-a2925a phone=+447700900170. Treat any of these IOCs on another account as attacker infrastructure.",
+     "found": null,
+     "ms": 357
+    },
+    {
+     "name": "memory_promote",
+     "asked": "",
+     "found": null,
+     "ms": 197
+    },
+    {
+     "name": "artifact_put",
+     "asked": "case-live-20261223-3-customer-1.md",
+     "found": null,
+     "ms": 168
+    },
+    {
+     "name": "knowledgebase_search",
+     "asked": "confirmed attack pattern ip=203.0.113.3 device=emu-a2925a phone=+447700900170",
+     "found": 1,
+     "ms": 875
+    },
+    {
+     "name": "conversation_create",
+     "asked": "Case customer-2 (live-20261223-3)",
+     "found": null,
+     "ms": 254
+    },
+    {
+     "name": "memory_search",
+     "asked": "customer-2 risk signals",
+     "found": 0,
+     "ms": 667
+    },
+    {
+     "name": "knowledgebase_search",
+     "asked": "confirmed attack pattern phone=+447700900170",
+     "found": 1,
+     "ms": 789
+    },
+    {
+     "name": "memory_add",
+     "asked": "customer-2 RISK SIGNAL from the support agent: support call for customer-2: phone change from +447700900170, identity check partial. Local score 0.4. phone=+447700900170",
+     "found": null,
+     "ms": 363
+    },
+    {
+     "name": "context_search",
+     "asked": "block playbook: support call for customer-2: phone change from +447700900170, identity check partial phone=+447700900170",
+     "found": null,
+     "ms": 982
+    },
+    {
+     "name": "conversation_add_message",
+     "asked": "BLOCK at risk 1. Rule: risk 1 >= 0.85. Evidence: support agent sees: local score (+0.4); matches confirmed pattern PAT-live-20261223-3-1 via phone=+447700900170 (+0.6)",
+     "found": null,
+     "ms": 680
+    },
+    {
+     "name": "track_token_usage",
+     "asked": "",
+     "found": null,
+     "ms": 385
+    }
+   ]
+  }
+ ]
+}

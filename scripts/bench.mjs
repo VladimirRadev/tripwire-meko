@@ -1,7 +1,7 @@
 // The measured benchmark: the same two days of events, first with private per-agent memory
 // (baseline), then with Meko as shared memory. Writes public/data/benchmark.json for the demo page.
 // A shadow in-process shared memory receives the same writes, so Meko's recall can be measured.
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync, existsSync, appendFileSync } from 'node:fs'
 import { generateDay } from '../src/sim.js'
 import { runDay, summarize, newState } from '../src/engine.js'
 import { LocalMemory } from '../src/memory-local.js'
@@ -14,14 +14,16 @@ const cfg = JSON.parse(readFileSync(new URL('../data/meko.json', import.meta.url
 const workerUrl = process.env.WORKER_URL ?? 'https://tripwire.vladimirradev.workers.dev'
 const adminToken = process.env.ADMIN_TOKEN ?? JSON.parse(readFileSync(`${process.env.HOME}/.config/hackathons/tripwire.json`, 'utf8')).admin_token
 const runTag = process.env.RUN_TAG ?? `bench${Date.now().toString(36)}`
-let days = [1, 2].map((n) => generateDay({ day: n }))
+// QUIET=1: on day 2 the known rings come back without failed logins, from new addresses and with new mule accounts.
+const quiet = !!process.env.QUIET
+let days = [1, 2].map((n) => generateDay({ day: n, quiet }))
 if (process.env.SMOKE) {
   // Two victims of one ring only: checks the whole Meko path for a few dozen calls.
   const truth = days[0].truth.filter((t) => t.ring === 'ring-B').slice(0, 2)
   const keep = new Set(truth.map((t) => t.account))
   days = [{ ...days[0], truth, events: days[0].events.filter((e) => keep.has(e.account)) }]
 }
-const outFile = process.env.SMOKE ? 'smoke.json' : 'benchmark.json'
+const outFile = process.env.SMOKE ? 'smoke.json' : quiet ? 'benchmark-quiet.json' : 'benchmark.json'
 const slim = ({ parts, ...d }) => ({ ...d, parts })
 
 // Baseline: same agents, each with a private memory.
@@ -36,7 +38,24 @@ const baseline = { days: [] }
 
 // Meko run.
 const latency = {}
-const call = mekoClient({ apiKey: mekoKey(), onCall: (name, ms) => (latency[name] ??= []).push(ms) })
+// JOURNAL=<file> keeps every answer of Meko and of the model. If a run stops, the same command with the same
+// RUN_TAG takes the answers it already has from the file and goes on from there, so no search is spent twice.
+const past = process.env.JOURNAL && existsSync(process.env.JOURNAL) ? readFileSync(process.env.JOURNAL, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []
+let at = 0
+const journaled = (keyOf, fn) => async (...args) => {
+  const key = keyOf(...args)
+  let entry = past[at]
+  if (entry && (entry.key !== key || entry.runTag !== runTag)) throw new Error(`the journal has ${entry.key} of run ${entry.runTag} where run ${runTag} asks ${key}`)
+  if (entry) at++
+  else {
+    const from = Date.now()
+    entry = { key, runTag, data: await fn(...args), ms: Date.now() - from }
+    if (process.env.JOURNAL) appendFileSync(process.env.JOURNAL, JSON.stringify(entry) + '\n')
+  }
+  if (key !== 'llm') (latency[key] ??= []).push(entry.ms)
+  return entry.data
+}
+const call = journaled((name) => name, mekoClient({ apiKey: mekoKey() }))
 const meko = new MekoMemory({ call, signalsPack: cfg.signalsPack, patternsPack: cfg.patternsPack, runTag, ownPatternsOnly: true })
 const shadow = new LocalMemory({ shared: true })
 const recall = { signalsExpected: 0, signalsFound: 0, patternHitsExpected: 0, patternHitsFound: 0, patternHitsExtra: 0 }
@@ -68,7 +87,7 @@ const memory = {
     return p
   },
 }
-const writer = caseWriter(workerProxy(`${workerUrl}/api/llm`, adminToken))
+const writer = caseWriter(journaled(() => 'llm', workerProxy(`${workerUrl}/api/llm`, adminToken)))
 const mekoRun = { days: [] }
 const started = Date.now()
 for (const day of days) {
@@ -91,6 +110,7 @@ const report = {
   datapacks: { signals: cfg.signalsPack, patterns: cfg.patternsPack },
   model: '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
   wallSec,
+  resumedAfterCalls: past.length || undefined, // wallSec then covers only the last part
   baseline,
   meko: mekoRun,
   recall,

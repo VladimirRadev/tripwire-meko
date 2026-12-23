@@ -7,3 +7,14 @@ export async function advanceStep(storage, runTag, index) {
   await storage.put(key, next + 1)
   return true
 }
+
+// Takes one of today's cloud runs, or returns 0. The total limit is there because the searches of the Meko free
+// plan do not renew.
+export async function takeRun(storage, day, perDay, total) {
+  const today = (await storage.get(day)) ?? 0
+  const all = (await storage.get('total')) ?? 0
+  if (today >= perDay || all >= total) return 0
+  await storage.put(day, today + 1)
+  await storage.put('total', all + 1)
+  return today + 1
+}

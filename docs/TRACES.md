@@ -1,6 +1,8 @@
 # Decision-trace walkthroughs
 
-Four decisions from the recorded run (`public/data/benchmark.json`, run tag `bench`). Each one is a real message in a Meko conversation; the ids are given so it can be opened in Meko. One conversation holds every gated decision on one account, written by whichever channel agent made it. The same decisions can be clicked through on the live page under "Decision traces from Meko".
+Four decisions from the recorded run (`public/data/benchmark.json`, run tag `bench`). Each one is a real message in a Meko conversation; the ids are given so it can be opened in Meko. One conversation holds every gated decision on one account, written by whichever channel agent made it. The same decisions can be clicked through on the page [How we measured](https://tripwire.vladimirradev.workers.dev/measured.html) under "Decision traces from Meko". For a trace of your own, play the thief and press "Run it against the real Meko cloud": the receipt shows the conversation and message ids of your robbery.
+
+![Decision traces on the results page](img/traces.png)
 
 ## 1. A SIM swap caught at the support desk (day 1, `d1-e0360`)
 
@@ -11,7 +13,7 @@ Four decisions from the recorded run (`public/data/benchmark.json`, run tag `ben
   - `knowledgebase_search` on the patterns datapack finds `PAT-bench-1`, which the analyst agent promoted after ring A's first victim was stopped. Its indicators include the phone number +447700900123: +0.6.
   - Risk 1.0, so the phone change is **blocked** at step 2 of 6.
 - **Case note** (Llama 3.3 70B on Workers AI, with the playbook from `context_search`): "Do not send a one-time code by SMS", which comes straight from the playbook's step-up section.
-- **Baseline.** The support agent sees 0.4 and allows the change. The attacker now owns the phone, the SMS step-ups fail, and the payout is stopped only at step 5 by the payments agent.
+- **Baseline.** The support agent sees 0.4 and allows the change. The attacker now owns the phone number, no agent asks for a code, and the attack is stopped only at step 5, the new payee, by the payments agent.
 
 ## 2. Ring B's next victim stopped at the first event (day 1, `d1-e0399`)
 

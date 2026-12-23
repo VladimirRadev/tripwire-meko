@@ -18,8 +18,8 @@ export function rng(seed) {
 // 'otp_phish' = real-time phishing kit relays the OTP, so step-up is defeated;
 // 'plain' = stolen password only, a step-up stops it.
 export const RINGS = {
-  A: { id: 'ring-A', tactic: 'sim_swap', ips: ['185.220.101.4', '185.220.101.9'], ips2: ['45.134.26.11'], device: 'emu-7f3a91', phone: '+447700900123', iban: 'LT601010012345678901' },
-  B: { id: 'ring-B', tactic: 'otp_phish', ips: ['91.92.240.17', '91.92.240.33'], ips2: ['193.32.162.70'], device: 'emu-c41d07', phone: '+447700900456', iban: 'EE382200221020145685' },
+  A: { id: 'ring-A', tactic: 'sim_swap', ips: ['185.220.101.4', '185.220.101.9'], ips2: ['45.134.26.11'], device: 'emu-7f3a91', phone: '+447700900123', iban: 'LT601010012345678901', iban2: 'LT601010098765432109' },
+  B: { id: 'ring-B', tactic: 'otp_phish', ips: ['91.92.240.17', '91.92.240.33'], ips2: ['193.32.162.70'], device: 'emu-c41d07', phone: '+447700900456', iban: 'EE382200221020145685', iban2: 'EE382200221099887766' },
   C: { id: 'ring-C', tactic: 'plain', ips: ['5.188.62.140', '5.188.62.141'], ips2: ['5.188.62.199'], device: 'emu-0b9e55', phone: '+447700900789', iban: 'LV80BANK0000435195001' },
   D: { id: 'ring-D', tactic: 'otp_phish', ips: ['179.43.128.12'], ips2: ['179.43.128.12'], device: 'emu-55aa1c', phone: '+447700900321', iban: 'MT84MALT011000012345MTLCAST001S' },
 }
@@ -28,7 +28,6 @@ export const RINGS = {
 export const DAY_PLAN = {
   1: [['A', 3, 'ips'], ['B', 3, 'ips'], ['C', 3, 'ips']],
   2: [['A', 3, 'ips2'], ['B', 3, 'ips2'], ['D', 3, 'ips']],
-  3: [['B', 1, 'ips2'], ['D', 1, 'ips2']],
 }
 
 const HOSTING_POOL = ['104.28.42.7', '104.28.42.19', '172.98.71.30', '146.70.117.4', '89.187.162.2']
@@ -36,7 +35,9 @@ const pick = (r, xs) => xs[Math.floor(r() * xs.length)]
 const int = (r, lo, hi) => lo + Math.floor(r() * (hi - lo + 1))
 const ibanFor = (r) => 'DE' + String(int(r, 10, 99)) + Array.from({ length: 18 }, () => int(r, 0, 9)).join('')
 
-function attackSteps(ring, ipKey, r) {
+// quiet: the ring already has the password, so there is no burst of failed logins, and it uses a new
+// mule account, because the bank reported the old one. It keeps its device and its phone number.
+function attackSteps(ring, ipKey, r, quiet) {
   const ip = pick(r, ring[ipKey])
   const steps = [{ channel: 'login', type: 'login_fail_burst', fails: int(r, 12, 30), ip, ipType: 'hosting' }]
   if (ring.tactic === 'sim_swap') steps.push({ channel: 'support', type: 'support_request', request: 'phone_change', callerPhone: ring.phone, kba: 'partial' })
@@ -46,7 +47,8 @@ function attackSteps(ring, ipKey, r) {
     { channel: 'payments', type: 'payee_add', iban: ring.iban, testAmount: 1 },
     { channel: 'payments', type: 'payout', iban: ring.iban, amount: int(r, 2000, 9000), payeeAgeMin: int(r, 10, 60) },
   )
-  return steps
+  if (!quiet) return steps
+  return steps.filter((s) => s.type !== 'login_fail_burst').map((s) => (s.iban ? { ...s, iban: ring.iban2 } : s))
 }
 
 function benignEvent(r, acct, profile) {
@@ -77,7 +79,7 @@ function travellerSteps(r, profile) {
   ]
 }
 
-export function generateDay({ day = 1, seed = 1000 + day, accounts = 320, total = 1000, travellers = 6 } = {}) {
+export function generateDay({ day = 1, seed = 1000 + day, accounts = 320, total = 1000, travellers = 6, quiet = false } = {}) {
   const r = rng(seed)
   const prefix = `d${day}`
   const profiles = Array.from({ length: accounts }, (_, i) => ({
@@ -97,7 +99,7 @@ export function generateDay({ day = 1, seed = 1000 + day, accounts = 320, total 
     let start = int(r, 30, 200)
     for (let v = 0; v < victims; v++) {
       const p = freeProfile()
-      const steps = attackSteps(ring, ipKey, r)
+      const steps = attackSteps(ring, ipKey, r, quiet && !!ring.iban2 && day > 1)
       let t = start
       steps.forEach((s, i) => {
         if (i) t += int(r, 6, 40)

@@ -4,3 +4,4 @@ node_modules/
 *.secret.json
 graphify-out/
 public/data/smoke.json
+public/engine/

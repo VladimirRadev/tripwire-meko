@@ -1,0 +1,147 @@
+@font-face { font-family: Holtwood; src: url(fonts/holtwood-one-sc-400.woff2) format('woff2'); font-display: swap }
+@font-face { font-family: Zilla; font-weight: 400; src: url(fonts/zilla-slab-400.woff2) format('woff2'); font-display: swap }
+@font-face { font-family: Zilla; font-weight: 600; src: url(fonts/zilla-slab-600.woff2) format('woff2'); font-display: swap }
+@font-face { font-family: Zilla; font-weight: 700; src: url(fonts/zilla-slab-700.woff2) format('woff2'); font-display: swap }
+@font-face { font-family: Typed; font-weight: 400; src: url(fonts/courier-prime-400.woff2) format('woff2'); font-display: swap }
+@font-face { font-family: Typed; font-weight: 700; src: url(fonts/courier-prime-700.woff2) format('woff2'); font-display: swap }
+
+:root {
+  --wall: #1d4a3d; --wall-line: #1a4538; --night: #0f2a22; --cream: #f5ebd3; --paper: #efe0bd; --ink: #241c15;
+  --soft: #bcd0c0; --red: #c4261d; --note: #f7cf47; --wood: #8c4a29; --wood-dark: #5f2f18; --brass: #e0ae4c;
+  --own: #f5ebd3; --shared: #f7cf47; --known: #ef5a4c;
+}
+* { box-sizing: border-box }
+html { scroll-behavior: smooth }
+body { margin: 0; background: var(--night); color: var(--cream); font: 400 18px/1.45 Zilla, Georgia, serif }
+a { color: var(--brass) }
+button { font: inherit; color: inherit }
+:focus-visible { outline: 3px solid var(--brass); outline-offset: 3px }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+code, .typed { font-family: Typed, Courier, monospace }
+
+/* ---- the bank: one scene ---- */
+.bank { min-height: 100svh; display: grid; grid-template-rows: auto 1fr auto; background:
+  linear-gradient(var(--wall-line) 2px, transparent 2px) 0 0 / 100% 46px,
+  linear-gradient(90deg, var(--wall-line) 2px, transparent 2px) 0 0 / 92px 92px, var(--wall) }
+.top { display: flex; gap: 20px; align-items: baseline; padding: 14px clamp(16px, 4vw, 48px); font-size: 16px; color: var(--soft) }
+.top b { font: 400 17px Holtwood, serif; color: var(--cream); letter-spacing: .02em }
+.top a { margin-left: auto }
+
+.wall { width: min(1180px, 100%); margin: 0 auto; padding: 4px clamp(16px, 4vw, 48px) 20px; display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 40px; align-items: center }
+.left { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-content: center }
+.sign p { margin: 0; font-weight: 600; font-size: clamp(20px, 2.4vw, 29px) }
+.sign h1 { margin: 6px 0 10px; font: 400 clamp(46px, min(8.6vw, 13.5vh), 108px)/.98 Holtwood, Rockwell, serif; letter-spacing: -.01em; text-shadow: 0 5px 0 var(--night) }
+
+/* the place where the poster will hang: a patch of wall that kept its colour */
+.spot { position: relative; justify-self: center; width: 236px; height: 316px; background: #2f6554; display: grid; place-items: center; text-align: center; color: var(--soft); font-size: 19px; line-height: 1.3 }
+.spot::before { content: ''; position: absolute; top: 14px; left: 50%; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3d0, var(--brass) 45%, #7d5716); box-shadow: 0 3px 4px #0006 }
+
+/* the notes: what the agents wrote into shared memory */
+.notes { display: none; list-style: none; margin: 0; padding: 0; flex-wrap: wrap; gap: 14px; align-content: center }
+.notes li { width: 172px; padding: 12px 12px 10px; background: var(--note); color: var(--ink); font-size: 16px; line-height: 1.25; box-shadow: 0 5px 10px #0005; transform: rotate(var(--tilt, -1deg)); animation: pin .35s cubic-bezier(.2, 1.4, .5, 1) both }
+.notes b { display: block; font-size: 15px; margin-bottom: 4px }
+.notes .typed { display: block; margin-top: 6px; font-size: 13px; color: #5c4705 }
+.playing .notes { display: flex }
+.playing .sign { display: none }
+@keyframes pin { from { opacity: 0; transform: translateY(26px) rotate(6deg) scale(.9) } }
+
+/* ---- the poster ---- */
+.poster { width: 300px; background: var(--paper); color: var(--ink); padding: 16px 18px 14px; text-align: center; position: relative; box-shadow: 0 16px 26px #0008; transform: rotate(-2.2deg) }
+.poster::before { content: ''; position: absolute; top: 7px; left: 50%; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3d0, var(--brass) 45%, #7d5716) }
+.poster h2 { margin: 6px 0 0; font: 400 45px/1 Holtwood, serif; letter-spacing: .01em }
+.poster .alias { font-weight: 700; font-size: 21px; margin: 4px 0 6px }
+.poster svg { display: block; width: 158px; margin: 6px auto 4px; border: 2px solid var(--ink); background: #e2cf9f }
+.poster dl { margin: 6px 0 0; border-top: 2px solid var(--ink); text-align: left; font-size: 15px }
+.poster dl div { display: grid; grid-template-columns: 74px 1fr; gap: 6px; padding: 4px 2px; border-bottom: 1px solid #a98f5b }
+.poster dt { font-weight: 600 }
+.poster dd { margin: 0; font: 700 14px/1.35 Typed, monospace; overflow-wrap: anywhere }
+.poster dd.unseen { font-weight: 400; color: #6d5a34 }
+.poster .hit dd { color: var(--red); outline: 3px solid var(--red); outline-offset: 1px; border-radius: 48% 52% 50% 46% / 60% 55% 65% 58%; padding-left: 5px; margin-left: -5px }
+.poster small { display: block; margin-top: 8px; font-size: 14px; line-height: 1.3 }
+.stamp { position: absolute; right: -20px; top: 172px; padding: 3px 10px 1px; border: 4px solid var(--red); color: var(--red); font: 400 21px/1.15 Holtwood, serif; transform: rotate(-9deg); background: #efe0bde6 }
+.hung .spot { background: none; height: auto; width: auto }
+.hung .spot::before { display: none }
+.hung .spot > span { display: none }
+.drop .poster { animation: drop .75s cubic-bezier(.3, 1.35, .5, 1) both; transform-origin: 50% 0 }
+.drop .stamp { animation: stamp .28s .75s ease-in both }
+@keyframes drop { 0% { transform: translateY(-560px) rotate(9deg) } 62% { transform: translateY(0) rotate(-6deg) } 82% { transform: rotate(.5deg) } }
+@keyframes stamp { from { opacity: 0; transform: rotate(-9deg) scale(2.4) } }
+
+/* ---- what is happening ---- */
+.say { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px 32px; align-items: start }
+.playing .say { grid-template-columns: minmax(0, 1fr) 252px }
+.say h2 { margin: 0; font: 700 clamp(22px, 2.4vw, 29px)/1.2 Zilla, serif; text-wrap: balance }
+.say p { margin: 4px 0 0; max-width: 62ch }
+.risk:empty { display: none }
+.risk { padding-top: 9px }
+.risk .bar { position: relative; display: flex; height: 22px; background: var(--night); }
+.risk .bar i { display: block; height: 100%; width: calc(var(--w) * 100%); background: var(--c); animation: grow .4s ease-out both; transform-origin: 0 0 }
+@keyframes grow { from { transform: scaleX(0) } }
+.risk .bar::before, .risk .bar::after { content: ''; position: absolute; top: -5px; bottom: -5px; width: 3px; background: var(--cream) }
+.risk .bar::before { left: 60% } .risk .bar::after { left: 85% }
+.risk .ticks { position: relative; height: 21px; font-size: 14px; color: var(--soft) }
+.risk .ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap }
+.risk .keys { display: flex; flex-wrap: wrap; gap: 0 16px; font-size: 15px; margin: 0; line-height: 1.35 } .risk .key { white-space: nowrap }
+.risk .key b { display: inline-block; width: 11px; height: 11px; margin-right: 6px; background: var(--c) }
+.acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 12px }
+.acts:empty { display: none }
+.go { border: 0; cursor: pointer; padding: 11px 17px; font-weight: 700; font-size: 18px; background: var(--red); color: #fff; box-shadow: 0 4px 0 #7c130d }
+.go:hover { background: #d8322a } .go:active { transform: translateY(3px); box-shadow: 0 1px 0 #7c130d }
+.go.second { background: transparent; box-shadow: inset 0 0 0 2px var(--brass); color: var(--cream) }
+.go.second:hover { background: #ffffff14 }
+.go:disabled { opacity: .55; cursor: default }
+
+/* ---- the counter: four agents, four moves ---- */
+.counter { background: linear-gradient(var(--brass) 0 5px, var(--wood) 5px); border-bottom: 14px solid var(--wood-dark); padding: 0 clamp(16px, 4vw, 48px) 20px }
+.windows { width: min(1084px, 100%); margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(12px, 2vw, 24px) }
+.window { display: flex; flex-direction: column; margin-top: -1px }
+.pane { position: relative; height: clamp(104px, 18vh, 146px); margin-top: 14px; border-radius: 74px 74px 0 0; background: radial-gradient(circle at 50% 18%, #ffe7a8 0, #d9a24a 26%, #6a4a22 68%, #3b2a16); overflow: hidden; border: 5px solid var(--wood-dark); border-bottom: 0 }
+.pane svg { position: absolute; bottom: 0; left: 50%; width: 156px; margin-left: -78px }
+.plate { background: var(--brass); color: var(--ink); text-align: center; font-weight: 700; font-size: 16px; padding: 3px 4px 2px }
+.move { flex: 1; min-height: 58px; margin-top: 10px; border: 0; cursor: pointer; background: var(--cream); color: var(--ink); font-weight: 700; font-size: clamp(18px, 1.75vw, 21px); line-height: 1.15; padding: 10px 8px; box-shadow: 0 5px 0 #3a1c0e; transition: transform .12s, background .12s }
+.move:hover:not(:disabled) { background: #fff; transform: translateY(-3px) }
+.move:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 #3a1c0e }
+.move:disabled { cursor: default; background: #b98a5f; box-shadow: none; color: #38200f }
+.move.done::after { content: ' (done)'; font-weight: 400 }
+.move.caught { background: var(--red); color: #fff }
+.pupil { transform: translate(var(--lx, 0px), var(--ly, 0px)); transition: transform .3s cubic-bezier(.3, 1.4, .6, 1) }
+
+/* ---- the receipt: every Meko call ---- */
+.below { width: min(1084px, 100%); margin: 0 auto; padding: 44px 0 64px; display: grid; gap: 52px }
+.below-wrap { padding: 0 clamp(16px, 4vw, 48px) }
+.below h2 { font: 700 30px/1.15 Zilla, serif; margin: 0 0 10px; text-wrap: balance }
+.below p { max-width: 68ch; margin: 0 0 12px }
+.till { display: grid; grid-template-columns: 1fr minmax(0, 520px); gap: 40px; align-items: start }
+.receipt { background: #fbf6e8; color: var(--ink); padding: 18px 20px 24px; font: 400 15px/1.45 Typed, monospace; max-height: 560px; overflow: auto }
+.receipt h3 { margin: 16px 0 4px; font: 700 15px/1.3 Typed, monospace; border-top: 1px dashed #998a63; padding-top: 10px }
+.receipt h3:first-child { margin-top: 0; border: 0; padding: 0 }
+.receipt ol { list-style: none; margin: 0; padding: 0 }
+.receipt li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; padding: 2px 0 }
+.receipt li b { overflow-wrap: anywhere } .receipt li span { grid-column: 1 / -1; color: #5b5038; overflow-wrap: anywhere }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 16px 0 }
+.pair > div { padding: 18px 20px; background: #ffffff12 } .pair strong { display: block; font: 400 clamp(26px, 4vw, 42px)/1.05 Holtwood, serif; margin-bottom: 6px }
+.pair .lost strong { color: #ff8478 } .pair .kept strong { color: var(--note) }
+table.fn { border-collapse: collapse; width: 100% } .fn th, .fn td { text-align: left; vertical-align: top; padding: 9px 14px 9px 0; border-bottom: 1px solid #ffffff2b } .fn th { font-weight: 600; color: var(--soft) }
+.fn code { font-size: 16px; color: var(--note) }
+footer { font-size: 16px; color: var(--soft) }
+
+@media (max-width: 860px) {
+  body { font-size: 17px; line-height: 1.38 }
+  .wall { grid-template-columns: minmax(0, 1fr); gap: 14px; padding-bottom: 14px; align-content: center }
+  .left { gap: 12px }
+  .spot { display: none }
+  .hung .spot { display: block; order: -1 }
+  .hung .wall { padding-top: 14px }
+  .hung .notes { display: none }
+  .poster { width: min(300px, 82vw) }
+  .top span { display: none }
+  /* one row: the newest note is readable, the older ones stick out behind it */
+  .notes { flex-wrap: nowrap; gap: 5px } .notes li { flex: 1 1 0; min-width: 0; height: 92px; overflow: hidden; padding: 8px 9px; font-size: 15px; line-height: 1.2 } .notes li:last-child { flex: 0 0 178px } .notes li:not(:last-child) { white-space: nowrap }
+  .playing .say { grid-template-columns: minmax(0, 1fr) }
+  .windows { grid-template-columns: 1fr 1fr; gap: 6px 12px }
+  .pane { height: 98px; margin-top: 10px; border-radius: 50px 50px 0 0 } .pane svg { width: 108px; margin-left: -54px }
+  .plate { font-size: 15px } .move { min-height: 54px; margin-top: 7px; font-size: 18px }
+  .till, .pair { grid-template-columns: minmax(0, 1fr) }
+  .fn, .fn tbody, .fn tr, .fn td { display: block } .fn thead { display: none } .fn td { border: 0; padding: 0 } .fn tr { padding: 10px 0; border-bottom: 1px solid #ffffff2b }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important } }

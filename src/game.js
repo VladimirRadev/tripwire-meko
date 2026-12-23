@@ -11,8 +11,8 @@ import { localMeko } from './meko-local.js'
 
 export const MOVES = { g: 'Guess the password', s: 'Call support', p: 'Add a phone', m: 'Move the money' }
 export const CUSTOMERS = [
-  { account: 'customer-1', eur: 5366, start: 70 }, // 01:10
-  { account: 'customer-2', eur: 7316, start: 494 }, // 08:14, the same morning
+  { account: 'customer-1', name: 'Rosa', eur: 5366, start: 70 }, // 01:10
+  { account: 'customer-2', name: 'Emil', eur: 7316, start: 494 }, // 08:14, the same morning
 ]
 const MOVE_MIN = 24 // minutes between two moves
 const CODE = /^([a-z0-9]{6})-([gspm]{1,4})-([gspm]{0,4})$/

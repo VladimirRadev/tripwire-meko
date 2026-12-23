@@ -8,6 +8,7 @@
   "engines": { "node": ">=22" },
   "scripts": {
     "test": "node --test",
+    "build": "mkdir -p public/engine && cp src/score.js src/engine.js src/sim.js src/memory-meko.js src/memory-local.js src/meko-local.js src/game.js src/story.js public/engine/",
     "dry": "node scripts/dry.mjs",
     "setup": "node scripts/setup-meko.mjs",
     "bench": "node scripts/bench.mjs",

@@ -2,6 +2,7 @@
   "name": "tripwire",
   "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
+  "build": { "command": "npm run build" }, // the page runs the same engine files in the browser
   "observability": { "enabled": true },
   "assets": { "directory": "./public", "binding": "ASSETS" },
   "ai": { "binding": "AI", "remote": true },

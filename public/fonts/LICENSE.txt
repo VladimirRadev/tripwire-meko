@@ -1,0 +1,5 @@
+Holtwood One SC, Copyright 2011 The Holtwood Project Authors (https://github.com/googlefonts/HoltwoodFont)
+Zilla Slab, Copyright 2017 The Mozilla Foundation
+Courier Prime, Copyright 2015 The Courier Prime Project Authors (https://github.com/quoteunquoteapps/CourierPrime)
+All three are licensed under the SIL Open Font License, Version 1.1: https://openfontlicense.org
+The files are the unmodified latin subsets served by Google Fonts.

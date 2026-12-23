@@ -11,6 +11,8 @@ The bank has four fraud agents, and each one sees one channel. They share **one 
 - A yellow note is a risk signal that one agent saves (`memory_add`) and every other agent can find (`memory_search`).
 - When an analyst confirms the case, the notes become one pattern. Meko promotes it (`memory_promote`), and every agent finds it (`knowledgebase_search`). That pattern is the wanted poster.
 
+![Customer one: the notes of two other agents turn the device agent's 0.45 into a block](docs/img/stopped.jpg)
+
 ![The poster: blocked at the first move](docs/img/poster.png)
 
 The poster belongs to the visitor and has a link to share. The link contains only a code of the moves, for example `#abc123-gsp-s`. The page replays the robbery from that code, so nothing is stored about anybody.

@@ -2,6 +2,8 @@
 
 This page says exactly how the numbers in the README are produced, so a judge can check them or change them.
 
+![The results page](img/top.png)
+
 ## The synthetic bank (`src/sim.js`)
 
 - Each day is 1,000 events over 24 hours for 320 accounts. The generator is seeded (`seed = 1000 + day`), so every run of the same day is identical.

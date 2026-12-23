@@ -161,14 +161,15 @@ function restart() {
 }
 
 // ---- the receipt ----
-function print(title, calls, ms) {
+function print(title, calls) {
+  $('none')?.remove()
   $('receipt').insertAdjacentHTML('beforeend', `<h3>${esc(title)}</h3><ol>${calls.map((c) => `<li><b>${esc(c.name)}</b>${c.ms ? `<i>${c.ms} ms</i>` : ''}<span>${esc(plain(c))}</span></li>`).join('')}</ol>`)
   $('receipt').scrollTop = $('receipt').scrollHeight
 }
 
 async function without(moves) {
   const r = await withoutSharedMemory(h.thief.seed, moves)
-  $('lost').innerHTML = `<strong>${eur(r.first.eur)} gone</strong>The same four agents and the same rules, but each agent keeps its own notes. Your clicks pass one by one, and Rosa is robbed. With Emil you get as far as the money before the payments agent knows your account.`
+  $('lost').innerHTML = `<strong>${eur(r.first.eur)} gone</strong>The same four agents and the same rules, but each agent keeps its own notes. Every move passes, and Rosa is robbed. With Emil the thief gets as far as the money before the payments agent knows the account.`
 }
 
 async function cloud() { $('live').scrollIntoView({ block: 'center' }); await $('live').onclick() }
@@ -179,7 +180,7 @@ $('how').innerHTML = `
 <p>The wall in the picture is a memory in <a href="https://mekodata.ai">Meko</a>. A yellow note is a risk signal that one agent saves. The poster is a confirmed pattern that every agent can search.</p>
 <p>In your browser a small stand-in answers the calls, so you can play as often as you want. The agents, the scores and the Meko adapter are the same files that run against the cloud.</p>
 <p><button class="go" id="live">Run it against the real Meko cloud</button></p><p id="livestat" aria-live="polite">Your own robbery goes to Meko again, one event at a time. The free plan allows a few of these runs a day for all visitors together.</p></div>
-<div class="receipt" id="receipt" tabindex="0" aria-label="Meko calls of your robbery"><h3>MEKO CALLS OF YOUR ROBBERY</h3></div></section>
+<div class="receipt" id="receipt" tabindex="0" aria-label="Meko calls of your robbery"><h3>MEKO CALLS OF YOUR ROBBERY</h3><p id="none">None yet. Make a move above.</p></div></section>
 <section><h2>The same clicks without shared memory</h2><div class="pair"><div class="kept"><strong>0 EUR gone</strong>Four agents, one memory. Each agent reads the notes of the others before it decides.</div><div class="lost" id="lost"></div></div></section>
 <section><h2>What each step uses</h2><table class="fn"><thead><tr><th>In the game</th><th>In Meko</th><th>What it does</th></tr></thead><tbody>
 <tr><td>An agent looks at the notes</td><td><code>memory_search</code></td><td>Finds the risk signals that any agent saved about this customer.</td></tr>
@@ -189,8 +190,10 @@ $('how').innerHTML = `
 <tr><td>The analyst hangs the poster</td><td><code>memory_add</code>, <code>memory_promote</code></td><td>Turns the case into one pattern in the shared knowledge base.</td></tr>
 <tr><td>The case file</td><td><code>artifact_put</code></td><td>Keeps the report of the case.</td></tr>
 <tr><td>Only on the real cloud</td><td><code>context_search</code>, <code>track_token_usage</code></td><td>Reads the fraud playbook for the case note that a model writes, and counts its tokens. The model never decides.</td></tr></tbody></table></section>
-<section><h2>Does it work for more than one thief?</h2><p>We ran 2,000 synthetic bank events with 18 planted robberies against the real Meko cloud. With a memory of their own, the four agents lost 4 of 18 customers and 21,560 EUR. With one shared memory they lost none. One real customer was blocked by mistake. <a href="measured.html">See every robbery and every decision.</a></p></section>
-<section><h2>How to beat this bank</h2><p>Come back with a new phone, a new device, a new address and a new account. The memory knows only what it has seen. That costs a real thief money every time, and that is the point.</p></section>
+<section><h2>Does it work for more than one thief?</h2><p>We hid 18 robberies in 2,000 synthetic bank events and ran them against the real Meko cloud. With a memory of their own, the four agents lost 4 of 18 customers and 21,560 EUR. With one shared memory they lost none.</p>
+<p>Then we made it harder. The known thieves came back without one failed login, from new addresses and with new accounts for the money. At their first move, private memory stopped 0 of 6 and shared memory stopped 6 of 6.</p>
+<p>It has a price: shared memory blocked 1 real customer by mistake in the first run and 2 in the second. <a href="measured.html">See every robbery and every decision.</a></p></section>
+<section><h2>How to beat this bank</h2><p>Come back with a new phone, a new device, a new address and a new account. The memory knows only what it has seen. A thief then has to get all of that again for every customer.</p></section>
 <footer>Everything here is invented: the bank, the customers and your phone number, which comes from a range that is reserved for films and examples. <a href="https://github.com/VladimirRadev/tripwire-meko">Code and method</a> (MIT). Built for ContextCon by YugabyteDB.</footer>`
 const post = async (path, body) => {
   const r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
@@ -243,6 +246,8 @@ if (opened) {
   const own = !code || code === mine
   if (own) h = opened
   buttons()
+  print(own ? 'All calls so far' : 'All calls of the robbery on the poster', opened.calls)
+  $('receipt').scrollTop = 0
   if (opened.customers[1].stopped) {
     hang(opened, false)
     if (own) {
@@ -251,7 +256,7 @@ if (opened) {
       end(tell({ move: c.moves.at(-1), decisions: c.decisions, stopped: true }, c, h.customers[0].decisions), false)
     } else {
       $('sign1').textContent = 'This thief came to our bank.'; $('sign2').textContent = 'Can you do better?'; $('sign3').textContent = 'You will only get one try.'
-      say([`Rosa: stopped at move ${opened.customers[0].moves.length}. Emil: stopped at move ${opened.customers[1].moves.length}.`, 'The bank remembered the phone, the device and the account. Now it is your turn.'], [['Rob the bank yourself', () => { history.replaceState(null, '', location.pathname); location.reload() }]])
+      say([`Rosa: stopped at move ${opened.customers[0].moves.length}. Emil: stopped at move ${opened.customers[1].moves.length}.`, 'The bank remembered what stands on the poster. Now it is your turn.'], [['Rob the bank yourself', () => { history.replaceState(null, '', location.pathname); location.reload() }]])
       for (const b of document.querySelectorAll('.move')) b.disabled = true
     }
   } else if (own) second()

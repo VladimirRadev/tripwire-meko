@@ -28,13 +28,25 @@ The poster belongs to the visitor and has a link to share. The link contains onl
 
 2 days of 1,000 synthetic bank events each, with 18 planted robberies by 4 rings and 6 travellers a day who look like thieves. The same agents and the same rules run twice: each agent with a memory of its own, and all with one shared memory in Meko.
 
-@@TABLE@@
+| | First run, private | First run, shared | Harder run, private | Harder run, shared |
+|---|---:|---:|---:|---:|
+| Customers robbed | 4 of 18 | **0 of 18** | 6 of 18 | **0 of 18** |
+| Money lost | 21,560 EUR | **0 EUR** | 28,773 EUR | **0 EUR** |
+| Steps before the payout at which the thief is stopped, day 1 / day 2 | 1.00 / 1.00 | **3.44 / 3.67** | 1.00 / 1.00 | **3.44 / 3.22** |
+| Real customers blocked by mistake | 0 | **1** | 0 | **2** |
+| Extra checks shown to real customers | 0 | **7** | 0 | **4** |
+| Events the agents had to act on | 181 | **131** | 180 | **132** |
 
-**The harder second day.** @@QUIET@@
+**The harder second day.** In the second run the rings that the bank already knows come back quietly on day 2: no failed logins, new addresses, and a new account for the money. They keep only their device and their phone number. They rob 6 customers. **At the first move, private memory stops 0 of 6 and shared memory stops 6 of 6.** Private memory stops 4 of them later and lets 2 through. A shared memory also makes more mistakes: it blocked 2 real customers in this run and 1 in the first one, private memory none.
+
+![The harder second day, customer by customer](docs/img/attacks.png)
 
 Quality of Meko in the same runs:
 
-@@QUALITY@@
+- **Recall:** Meko returned 51 of 51 and 48 of 48 earlier notes, and 14 of 14 and 16 of 16 known facts, compared with an in-process memory that receives the same writes.
+- **Latency, median / 95th percentile, second run:** `memory_search` 700 / 1,004 ms, `knowledgebase_search` 868 / 1,120 ms, `memory_add` 381 / 537 ms, `context_search` 1,105 / 1,253 ms, `conversation_add_message` 681 / 1,204 ms.
+- **Calls in the second run:** 150 notes and patterns saved, 150 memory searches, 150 knowledge searches, 132 decisions recorded, 18 patterns promoted, 18 case files.
+- **What we learned about Meko:** ask the knowledge search for enough results. We first asked for 5. When older patterns of the same ring filled these 5 places, the right one was cut off and the thief passed. Meko ranks every pattern that contains the asked fact first, so asking for 50 solved it (`PATTERN_LIMIT` in `src/memory-meko.js`).
 
 Every number comes from [`public/data/benchmark.json`](public/data/benchmark.json) and [`public/data/benchmark-quiet.json`](public/data/benchmark-quiet.json). How each one is counted: [docs/METHODOLOGY.md](docs/METHODOLOGY.md). The page [`measured.html`](https://tripwire.vladimirradev.workers.dev/measured.html) shows every robbery and every decision.
 
@@ -69,8 +81,8 @@ Every number comes from [`public/data/benchmark.json`](public/data/benchmark.jso
 |---|---|
 | **Use of Meko (30%)** | Play once and scroll down: the receipt lists every call of your own robbery. Conversations: one per customer case. Memory: `memory_add`, `memory_search`. Learning: `memory_promote` turns a confirmed case into collective knowledge. Knowledge: the uploaded fraud playbook and the patterns, with `knowledgebase_search` and `context_search`. Artifacts: the case file, `artifact_put`. Decision tracing: `conversation_add_message` with score, rule, reasons and plan, and `track_token_usage`. Sharing: four channel agents and one analyst agent on two datapacks. All in [`src/memory-meko.js`](src/memory-meko.js). |
 | **Best use of shared memory** | The stop of customer one: the device agent alone would allow the new phone (0.45), and the notes of two other agents make it a block (0.85). The stop of customer two: a pattern that another agent helped to write. Four walkthroughs with Meko ids: [docs/TRACES.md](docs/TRACES.md). |
-| **Impact (25%)** | Money and customers in both recorded runs, against the same agents without sharing. The cost is shown too: one real customer blocked by mistake in each run's 2,000 events. |
-| **Technical execution (20%)** | @@TESTS@@ tests (`npm test`). They play every possible order of clicks and check that no order takes the money, that customer two is always blocked, that the page and the benchmark take the same decisions, and that a cloud run gives the browser's result. The live run is signed, each step is accepted once, and a daily cap protects the free plan. |
+| **Impact (25%)** | Money and customers in both recorded runs, against the same agents without sharing. The cost is shown too: 1 and 2 real customers blocked by mistake in 2,000 events each. |
+| **Technical execution (20%)** | 42 tests (`npm test`). They play every possible order of clicks and check that no order takes the money, that customer two is always blocked, that the page and the benchmark take the same decisions, and that a cloud run gives the browser's result. The live run is signed, each step is accepted once, and a daily cap protects the free plan. |
 | **Innovation (15%)** | The judge is the attacker. The memory is felt from the other side: it is the reason why the second try fails. |
 | **Presentation (10%)** | One question and four buttons, on a phone, with a keyboard, and with reduced motion. |
 
@@ -80,9 +92,9 @@ Requirements: Node 22 or newer. No npm dependencies.
 
 ```sh
 git clone https://github.com/VladimirRadev/tripwire-meko && cd tripwire-meko
-npm test                     # @@TESTS@@ tests, offline
+npm test                     # 42 tests, offline
 node scripts/dry.mjs -v      # private versus shared memory, offline (add -q for the harder second day)
-npm run build && npx serve public   # the game, without the cloud button
+npm run build && python3 -m http.server -d public 8000   # the game; the cloud button then shows a recorded run
 ```
 
 Against Meko (a free Meko Cloud account, no card):

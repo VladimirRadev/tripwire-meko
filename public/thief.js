@@ -172,7 +172,7 @@ async function without(moves) {
   $('lost').innerHTML = `<strong>${eur(r.first.eur)} gone</strong>The same four agents and the same rules, but each agent keeps its own notes. Every move passes, and Rosa is robbed. With Emil the thief gets as far as the money before the payments agent knows the account.`
 }
 
-async function cloud() { $('live').scrollIntoView({ block: 'center' }); await $('live').onclick() }
+function cloud() { $('live').scrollIntoView({ block: 'center' }); $('live').click() }
 
 // ---- below the counter ----
 $('how').innerHTML = `
@@ -185,15 +185,16 @@ $('how').innerHTML = `
 <section><h2>What each step uses</h2><table class="fn"><thead><tr><th>In the game</th><th>In Meko</th><th>What it does</th></tr></thead><tbody>
 <tr><td>An agent looks at the notes</td><td><code>memory_search</code></td><td>Finds the risk signals that any agent saved about this customer.</td></tr>
 <tr><td>An agent looks at the posters</td><td><code>knowledgebase_search</code></td><td>Looks for this phone, device, address or account in confirmed attacks.</td></tr>
-<tr><td>An agent pins a note</td><td><code>memory_add</code></td><td>Saves the signal. Harmless events are never saved.</td></tr>
+<tr><td>An agent pins a note</td><td><code>memory_add</code></td><td>Saves the signal. Events with a score under 0.30 are never saved.</td></tr>
 <tr><td>The receipt</td><td><code>conversation_add_message</code></td><td>Stores each decision with its score, its rule and its reasons.</td></tr>
 <tr><td>The analyst hangs the poster</td><td><code>memory_add</code>, <code>memory_promote</code></td><td>Turns the case into one pattern in the shared knowledge base.</td></tr>
 <tr><td>The case file</td><td><code>artifact_put</code></td><td>Keeps the report of the case.</td></tr>
 <tr><td>Only on the real cloud</td><td><code>context_search</code>, <code>track_token_usage</code></td><td>Reads the fraud playbook for the case note that a model writes, and counts its tokens. The model never decides.</td></tr></tbody></table></section>
 <section><h2>Does it work for more than one thief?</h2><p>We hid 18 robberies in 2,000 synthetic bank events and ran them against the real Meko cloud. With a memory of their own, the four agents lost 4 of 18 customers and 21,560 EUR. With one shared memory they lost none.</p>
 <p>Then we made it harder. The known thieves came back without one failed login, from new addresses and with new accounts for the money. At their first move, private memory stopped 0 of 6 and shared memory stopped 6 of 6.</p>
+<p>Two things are shared here, the posters and the notes, and each one does its own work. If the agents share only the posters, the returning thieves are stopped at the first move as well, but the first customer of every new ring is still robbed: 4 of 18. Only the notes save the first one.</p>
 <p>It has a price: shared memory blocked 1 real customer by mistake in the first run and 2 in the second. <a href="measured.html">See every robbery and every decision.</a></p></section>
-<section><h2>How to beat this bank</h2><p>Come back with a new phone, a new device, a new address and a new account. The memory knows only what it has seen. A thief then has to get all of that again for every customer.</p></section>
+<section><h2>How to get past the poster</h2><p>Come back with a new phone, a new device, a new address and a new account. The memory knows only what it has seen, so your first move works again. The notes of the four agents still stop you a few moves later, as they did with Rosa.</p></section>
 <footer>Everything here is invented: the bank, the customers and your phone number, which comes from a range that is reserved for films and examples. <a href="https://github.com/VladimirRadev/tripwire-meko">Code and method</a> (MIT). Built for ContextCon by YugabyteDB.</footer>`
 const post = async (path, body) => {
   const r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
@@ -237,13 +238,15 @@ $('live').onclick = async () => {
   } finally { $('live').disabled = false }
 }
 
-addEventListener('hashchange', () => location.reload())
+// Only a share code counts; "#how" is the link in the header.
+const shareCode = () => (/^[a-z0-9]{6}-/.test(location.hash.slice(1)) ? location.hash.slice(1) : '')
+addEventListener('hashchange', () => { if (shareCode()) location.reload() })
 
 // ---- opening: a shared poster, a thief who comes back, or a new one ----
-const mine = store.get(), code = location.hash.slice(1)
-const opened = await decode(code || mine)
+const mine = store.get(), code = shareCode(), linked = await decode(code)
+const opened = linked?.customers[1].stopped ? linked : await decode(mine) // a link shows a finished robbery or nothing
 if (opened) {
-  const own = !code || code === mine
+  const own = opened !== linked || code === mine
   if (own) h = opened
   buttons()
   print(own ? 'All calls so far' : 'All calls of the robbery on the poster', opened.calls)

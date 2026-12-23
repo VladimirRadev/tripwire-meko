@@ -29,8 +29,8 @@ export function mekoClient({ apiKey, url = MEKO_MCP_URL, fetchFn = fetch, onCall
   }
 
   // Calls a Meko tool and returns its parsed JSON payload. Tool-level errors come back as text. Asked again (5 times)
-  // are only errors after which surely nothing was written: those that Meko marks as retryable, and a conversation
-  // that Meko does not know yet although it created it a moment ago.
+  // are only errors that Meko marks as retryable, and a conversation that Meko does not know yet although it created
+  // it a moment ago. If a note was written all the same, MekoMemory.signals() counts it once.
   return async function call(name, args) {
     await init()
     for (let left = 5; ; left--) {

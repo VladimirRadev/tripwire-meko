@@ -30,7 +30,8 @@ async function run(code) {
 }
 
 test('the cloud run of a robbery takes the decisions the browser took', async () => {
-  for (const code of ['abc123-gsp-s', 'abc123-gpm-g', 'abc123-sp-g']) {
+  // all 10 robberies that the page can produce
+  for (const code of ['gpm', 'gpsm', 'gsp', 'sg', 'sp'].flatMap((first) => ['g', 's'].map((second) => `abc123-${first}-${second}`))) {
     const [, first, second] = code.split('-')
     const browser = (await replay('abc123', first, second)).customers.flatMap((c) => c.decisions).map((d) => [d.id, d.risk, d.action])
     const cloud = (await run(code)).filter((r) => r.decision).map(({ decision: d }) => [d.id, d.risk, d.action])

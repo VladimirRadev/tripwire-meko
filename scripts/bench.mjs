@@ -45,11 +45,11 @@ let at = 0
 const journaled = (keyOf, fn) => async (...args) => {
   const key = keyOf(...args)
   let entry = past[at]
-  if (entry && entry.key !== key) throw new Error(`the journal has ${entry.key} where this run asks ${key}`)
+  if (entry && (entry.key !== key || entry.runTag !== runTag)) throw new Error(`the journal has ${entry.key} of run ${entry.runTag} where run ${runTag} asks ${key}`)
   if (entry) at++
   else {
     const from = Date.now()
-    entry = { key, data: await fn(...args), ms: Date.now() - from }
+    entry = { key, runTag, data: await fn(...args), ms: Date.now() - from }
     if (process.env.JOURNAL) appendFileSync(process.env.JOURNAL, JSON.stringify(entry) + '\n')
   }
   if (key !== 'llm') (latency[key] ??= []).push(entry.ms)

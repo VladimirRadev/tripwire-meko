@@ -24,8 +24,8 @@ th:first-child,td:first-child { text-align:left } th { color:var(--mute); font-w
 .st.caught { background:var(--good) } .st.after { background:#1f4638 } .st.lost { background:var(--bad) }
 .cases { display:grid; grid-template-columns:300px 1fr; gap:12px }
 .list { background:var(--panel); border:1px solid var(--line); max-height:520px; overflow:auto }
-.list button { all:unset; display:block; width:100%; box-sizing:border-box; padding:8px 12px; border-bottom:1px solid var(--line); cursor:pointer; font-size:15px }
-.list button:hover,.list button[aria-current=true] { background:#24503f }
+.list button { all:unset; display:block; outline:revert; width:100%; box-sizing:border-box; padding:8px 12px; border-bottom:1px solid var(--line); cursor:pointer; font-size:15px }
+.list button:hover,.list button[aria-current=true] { background:#1c4034 }
 .card { background:var(--panel); border:1px solid var(--line); padding:16px }
 .pill { display:inline-block; padding:1px 8px; font-size:14px; border:1px solid var(--line) }
 .pill.block { border-color:var(--bad); color:var(--bad) } .pill.step_up { border-color:var(--warn); color:var(--warn) } .pill.allow { color:var(--mute) }
@@ -40,7 +40,7 @@ footer { margin-top:48px }
 <main>
 <p><a href="./">Back to the bank</a></p>
 <h1>How we measured</h1>
-<p class="lead">The thief game shows one robbery. This page shows 18 of them, hidden in 2,000 synthetic bank events and run against the real Meko cloud. The same four agents run twice: once with a memory of their own, once with one shared memory in Meko. Nothing else changes.</p>
+<p class="lead">The thief game shows one robbery. This page shows 18 of them, hidden in 2,000 synthetic bank events and run against the real Meko cloud. The same four agents run twice: once with a memory of their own, where a confirmed case is told only to the agent that decided, and once with one shared memory in Meko. The events are the same.</p>
 
 <div class="tiles" id="tiles"><div class="tile mute">Loading the recorded run...</div></div>
 
@@ -82,7 +82,7 @@ fetch('data/benchmark-quiet.json').then((r) => r.json()).then((q) => {
   const by = (days) => Object.fromEntries(days[1].summary.perAttack.map((a) => [a.account, a]))
   const own = by(q.baseline.days), all = by(q.meko.days), back = Object.values(all).filter((a) => a.ring !== 'ring-D')
   const first = (m) => back.filter((a) => m[a.account].caught && m[a.account].caughtStep === 1).length, gone = (m) => back.filter((a) => m[a.account].takeover).length
-  $('quietlead').textContent = `A second run with one change. On day 2 the known rings come back quietly: they already have the password, so there are no failed logins, and they use new addresses and a new account for the money. They keep their device and their phone number. They rob ${back.length} customers. At the first move, private memory stops ${first(own)} of ${back.length} and shared memory stops ${first(all)} of ${back.length}. Over both days private memory loses ${sum(q.baseline.days, 'takeovers')} of 18 customers and ${eur(sum(q.baseline.days, 'eurLost'))}, shared memory ${sum(q.meko.days, 'takeovers')} and ${eur(sum(q.meko.days, 'eurLost'))}. The price: shared memory blocked ${sum(q.meko.days, 'falsePositiveBlocks')} real customers by mistake, private memory ${sum(q.baseline.days, 'falsePositiveBlocks')}.`
+  $('quietlead').textContent = `A second run. On day 2 the known rings come back quietly: they already have the password, so there are no failed logins, and they use new addresses and a new account for the money. They keep their device, and ring A keeps its phone number. They attack ${back.length} customers. At the first move, private memory stops ${first(own)} of ${back.length} and shared memory stops ${first(all)} of ${back.length}. Over both days private memory loses ${sum(q.baseline.days, 'takeovers')} of 18 customers and ${eur(sum(q.baseline.days, 'eurLost'))}, shared memory ${sum(q.meko.days, 'takeovers')} and ${eur(sum(q.meko.days, 'eurLost'))}. The price: shared memory blocked ${sum(q.meko.days, 'falsePositiveBlocks')} real customers by mistake, private memory ${sum(q.baseline.days, 'falsePositiveBlocks')}. In the private setup a confirmed case is told only to the agent that decided. If all four private agents hear about it, they also stop 6 of 6 at the first move, but 4 of 18 customers are still robbed over both days (computed offline).`
   $('quiet').innerHTML = '<tr><th>Customer, quiet day 2</th><th>Ring</th><th>Private memory</th><th>Meko shared memory</th></tr>' + Object.values(all).map((a) => `<tr><td class="mono">${esc(a.account)}</td><td>${esc(a.ring)} <span class="mute">${a.ring === 'ring-D' ? 'new today' : 'came back'}</span></td><td>${bar(own[a.account])}</td><td>${bar(a)}</td></tr>`).join('')
 }).catch(() => { $('quietlead').textContent = 'The second run is not available.' })
 
@@ -116,7 +116,8 @@ function render(b) {
 
 function bar(a) {
   if (!a) return '-'
-  return '<div class="steps">' + Array.from({ length: a.steps }, (_, i) => {
+  const said = a.caught ? `stopped at step ${a.caughtStep} of ${a.steps}` : 'robbed'
+  return `<div class="steps" role="img" aria-label="${said}">` + Array.from({ length: a.steps }, (_, i) => {
     const s = i + 1
     const cls = a.caught && s === a.caughtStep ? 'caught' : a.caught && s > a.caughtStep ? 'after' : !a.caught && s === a.steps ? 'lost' : ''
     return `<span class="st ${cls}" title="step ${s}"></span>`

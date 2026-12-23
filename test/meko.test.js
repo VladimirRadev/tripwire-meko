@@ -56,6 +56,15 @@ test('the engine on the Meko adapter matches the in-process shared memory', asyn
   assert.ok(turn.reasoning && turn.plan.length && turn.seed)
 })
 
+test('a note that was written twice counts once', async () => {
+  const f = fakeMeko()
+  const m = new MekoMemory({ call: f.call, signalsPack: 'S', patternsPack: 'P', runTag: 't', pollMs: 0 })
+  const e = { id: 'e1', t: 1, account: 'a1', channel: 'login', type: 'login_fail_burst', fails: 20, ip: '9.9.9.9', ipType: 'hosting' }
+  await m.addSignal('a1', e, 0.4)
+  await m.addSignal('a1', e, 0.4) // the first answer was lost and the call was repeated
+  assert.equal((await m.signals('a1')).length, 1)
+})
+
 test('the MCP client initializes once and reads SSE replies', async () => {
   const calls = []
   const fetchFn = async (url, init) => {

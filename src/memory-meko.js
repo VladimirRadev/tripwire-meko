@@ -40,9 +40,11 @@ export class MekoMemory {
   async signals(account) {
     const conv = await this.caseOf(account)
     const res = await this.call('memory_search', { query: `${account} risk signals`, run_id: conv, conversation_id: conv, datapack_id: this.signalsPack, limit: 20 })
-    return (res.results ?? [])
+    const signals = (res.results ?? [])
       .map((r) => ({ ...(r.metadata ?? {}), memoryId: r.id, text: r.memory }))
       .filter((s) => s.account === account && s.kind === 'signal' && s.run === this.runTag)
+    // A repeated memory_add can leave the same note twice; it must not raise the score twice.
+    return signals.filter((s, i) => signals.findIndex((x) => x.eventId === s.eventId) === i)
   }
 
   async patterns(e) {

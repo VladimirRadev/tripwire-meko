@@ -18,13 +18,13 @@ This page says exactly how the numbers in the README are produced, so a judge ca
 
 ## The quiet second day (`generateDay({ day: 2, quiet: true })`)
 
-A second recorded run changes one thing. On day 2 the rings that the bank already knows (A and B) come back quietly:
+In a second recorded run the rings that the bank already knows (A and B) come back quietly on day 2:
 
 - They already have the password, so there is no burst of failed logins. Their robbery has one step less.
 - They use new addresses, as in the first run, and also a **new account for the money**, because the bank reported the old one.
 - They keep their device, and ring A keeps its phone number.
 
-Ring D is new on day 2, as in the first run, and it behaves as before. The random numbers are the same, so everything else in the day stays the same.
+Ring D is new on day 2, as in the first run, and it behaves as before. The seed is the same, but a shorter robbery uses fewer random numbers, so the victims, the amounts and about half of the other events differ from the normal day 2. Private and shared memory see exactly the same events within one run. The first run and the harder run are two different days and are not compared with each other.
 
 The page counts how many of the 6 returning robberies are stopped **at the first move**, and how many customers are robbed over both days. This scenario was chosen because it is hard for private memory: the payments agent knows only the old account number. A thief who also changes the device and the phone would not be recognised by any pattern, in either setup.
 
@@ -63,7 +63,15 @@ The page counts how many of the 6 returning robberies are stopped **at the first
 | Confirmed patterns an agent can match | only those confirmed to its own channel | all (Meko `knowledgebase_search` over the patterns datapack after `memory_promote`) |
 | Rules, thresholds, events | identical | identical |
 
-Assumption to state openly: in the baseline the label reaches only the channel that decided (or payments for a chargeback). A real bank might broadcast labels by other means; Tripwire's point is that Meko makes that sharing automatic and traceable.
+Assumption to state openly: in the baseline the label reaches only the channel that decided (or payments for a chargeback). A bank might tell all its agents about every confirmed case by other means. We computed that setup too, offline: private notes, but shared posters (`node scripts/dry.mjs`, add `-q` for the harder run).
+
+| Customers robbed of 18 (money) | Private | Posters only | Notes and posters |
+|---|---:|---:|---:|
+| First run | 4 (21,560 EUR) | 4 (21,560 EUR) | 0 |
+| Harder run | 6 (28,773 EUR) | 4 (19,227 EUR) | 0 |
+| Harder run: returning robberies stopped at the first move | 0 of 6 | 6 of 6 | 6 of 6 |
+
+So the posters stop the thieves who come back, and the notes save the first customer of every new ring. Meko provides both, and it makes the sharing traceable.
 
 ## What counts
 

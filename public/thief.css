@@ -7,7 +7,7 @@
 
 :root {
   --wall: #1d4a3d; --wall-line: #1a4538; --night: #0f2a22; --cream: #f5ebd3; --paper: #efe0bd; --ink: #241c15;
-  --soft: #bcd0c0; --red: #c4261d; --note: #f7cf47; --wood: #8c4a29; --wood-dark: #5f2f18; --brass: #e0ae4c;
+  --soft: #bcd0c0; --red: #b3201a; --note: #f7cf47; --wood: #8c4a29; --wood-dark: #5f2f18; --brass: #e0ae4c;
   --own: #f5ebd3; --shared: #f7cf47; --known: #ef5a4c;
 }
 * { box-sizing: border-box }
@@ -33,7 +33,7 @@ code, .typed { font-family: Typed, Courier, monospace }
 .sign h1 { margin: 6px 0 10px; font: 400 clamp(46px, min(8.6vw, 13.5vh), 108px)/.98 Holtwood, Rockwell, serif; letter-spacing: -.01em; text-shadow: 0 5px 0 var(--night) }
 
 /* the place where the poster will hang: a patch of wall that kept its colour */
-.spot { position: relative; justify-self: center; width: 236px; height: 316px; background: #2f6554; display: grid; place-items: center; text-align: center; color: var(--soft); font-size: 19px; line-height: 1.3 }
+.spot { position: relative; justify-self: center; width: 236px; height: 316px; background: #2f6554; display: grid; place-items: center; text-align: center; font-size: 19px; line-height: 1.3 }
 .spot::before { content: ''; position: absolute; top: 14px; left: 50%; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3d0, var(--brass) 45%, #7d5716); box-shadow: 0 3px 4px #0006 }
 
 /* the notes: what the agents wrote into shared memory */
@@ -135,7 +135,7 @@ footer { font-size: 16px; color: var(--soft) }
   .hung .spot { display: block; order: -1 }
   .hung .wall { padding-top: 14px }
   .hung .notes { display: none }
-  .poster { width: min(300px, 82vw) }
+  .poster { width: min(300px, 82vw) } .stamp { right: -8px }
   .top span { display: none }
   /* one row: the newest note is readable, the older ones stick out behind it */
   .notes { flex-wrap: nowrap; gap: 5px } .notes li { flex: 1 1 0; min-width: 0; height: 92px; overflow: hidden; padding: 8px 9px; font-size: 15px; line-height: 1.2 } .notes li:last-child { flex: 0 0 178px } .notes li:not(:last-child) { white-space: nowrap }

@@ -50,9 +50,9 @@ Quality of Meko in the same runs:
 - **Recall:** Meko returned 51 of 51 and 48 of 48 earlier notes, and 14 of 14 and 16 of 16 known facts, compared with an in-process memory that receives the same writes.
 - **Latency, median / 95th percentile, second run:** `memory_search` 700 / 1,004 ms, `knowledgebase_search` 868 / 1,120 ms, `memory_add` 381 / 537 ms, `context_search` 1,105 / 1,253 ms, `conversation_add_message` 681 / 1,204 ms.
 - **Calls in the second run:** 150 notes and patterns saved, 150 memory searches, 150 knowledge searches, 132 decisions recorded, 18 patterns promoted, 18 case files.
-- **What we learned about Meko:** ask the knowledge search for enough results. We first asked for 5. When older patterns of the same ring filled these 5 places, the right one was cut off and the thief passed. Meko ranks every pattern that contains the asked fact first, so asking for 50 solved it (`PATTERN_LIMIT` in `src/memory-meko.js`).
+- **What we learned about Meko:** ask the knowledge search for enough results. We first asked for 5. When older patterns of the same ring filled these 5 places, the right one was cut off and a known thief got past the first move. Meko ranks every pattern that contains the asked fact first, so asking for 50 solved it (`PATTERN_LIMIT` in `src/memory-meko.js`).
 
-Every number comes from [`public/data/benchmark.json`](public/data/benchmark.json) and [`public/data/benchmark-quiet.json`](public/data/benchmark-quiet.json). How each one is counted: [docs/METHODOLOGY.md](docs/METHODOLOGY.md). The page [`measured.html`](https://tripwire.vladimirradev.workers.dev/measured.html) shows every robbery and every decision.
+Every number, except the offline row above, comes from [`public/data/benchmark.json`](public/data/benchmark.json) and [`public/data/benchmark-quiet.json`](public/data/benchmark-quiet.json). How each one is counted: [docs/METHODOLOGY.md](docs/METHODOLOGY.md). The page [`measured.html`](https://tripwire.vladimirradev.workers.dev/measured.html) shows every robbery and every decision.
 
 ## How it works
 

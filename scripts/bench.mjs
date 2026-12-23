@@ -1,7 +1,7 @@
 // The measured benchmark: the same two days of events, first with private per-agent memory
 // (baseline), then with Meko as shared memory. Writes public/data/benchmark.json for the demo page.
 // A shadow in-process shared memory receives the same writes, so Meko's recall can be measured.
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync, existsSync, appendFileSync } from 'node:fs'
 import { generateDay } from '../src/sim.js'
 import { runDay, summarize, newState } from '../src/engine.js'
 import { LocalMemory } from '../src/memory-local.js'
@@ -38,7 +38,24 @@ const baseline = { days: [] }
 
 // Meko run.
 const latency = {}
-const call = mekoClient({ apiKey: mekoKey(), onCall: (name, ms) => (latency[name] ??= []).push(ms) })
+// JOURNAL=<file> keeps every answer of Meko and of the model. If a run stops, the same command with the same
+// RUN_TAG takes the answers it already has from the file and goes on from there, so no search is spent twice.
+const past = process.env.JOURNAL && existsSync(process.env.JOURNAL) ? readFileSync(process.env.JOURNAL, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []
+let at = 0
+const journaled = (keyOf, fn) => async (...args) => {
+  const key = keyOf(...args)
+  let entry = past[at]
+  if (entry && entry.key !== key) throw new Error(`the journal has ${entry.key} where this run asks ${key}`)
+  if (entry) at++
+  else {
+    const from = Date.now()
+    entry = { key, data: await fn(...args), ms: Date.now() - from }
+    if (process.env.JOURNAL) appendFileSync(process.env.JOURNAL, JSON.stringify(entry) + '\n')
+  }
+  if (key !== 'llm') (latency[key] ??= []).push(entry.ms)
+  return entry.data
+}
+const call = journaled((name) => name, mekoClient({ apiKey: mekoKey() }))
 const meko = new MekoMemory({ call, signalsPack: cfg.signalsPack, patternsPack: cfg.patternsPack, runTag, ownPatternsOnly: true })
 const shadow = new LocalMemory({ shared: true })
 const recall = { signalsExpected: 0, signalsFound: 0, patternHitsExpected: 0, patternHitsFound: 0, patternHitsExtra: 0 }
@@ -70,7 +87,7 @@ const memory = {
     return p
   },
 }
-const writer = caseWriter(workerProxy(`${workerUrl}/api/llm`, adminToken))
+const writer = caseWriter(journaled(() => 'llm', workerProxy(`${workerUrl}/api/llm`, adminToken)))
 const mekoRun = { days: [] }
 const started = Date.now()
 for (const day of days) {
@@ -93,6 +110,7 @@ const report = {
   datapacks: { signals: cfg.signalsPack, patterns: cfg.patternsPack },
   model: '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
   wallSec,
+  resumedAfterCalls: past.length || undefined, // wallSec then covers only the last part
   baseline,
   meko: mekoRun,
   recall,

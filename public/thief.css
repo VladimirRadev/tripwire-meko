@@ -96,7 +96,7 @@ code, .typed { font-family: Typed, Courier, monospace }
 .windows { width: min(1084px, 100%); margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(12px, 2vw, 24px) }
 .window { display: flex; flex-direction: column; margin-top: -1px }
 .pane { position: relative; height: clamp(104px, 18vh, 146px); margin-top: 14px; border-radius: 74px 74px 0 0; background: radial-gradient(circle at 50% 18%, #ffe7a8 0, #d9a24a 26%, #6a4a22 68%, #3b2a16); overflow: hidden; border: 5px solid var(--wood-dark); border-bottom: 0 }
-.pane svg { position: absolute; bottom: 0; left: 50%; width: 156px; margin-left: -78px }
+.pane svg { position: absolute; bottom: 0; left: 50%; height: calc(100% - 8px); transform: translateX(-50%) }
 .plate { background: var(--brass); color: var(--ink); text-align: center; font-weight: 700; font-size: 16px; padding: 3px 4px 2px }
 .move { flex: 1; min-height: 58px; margin-top: 10px; border: 0; cursor: pointer; background: var(--cream); color: var(--ink); font-weight: 700; font-size: clamp(18px, 1.75vw, 21px); line-height: 1.15; padding: 10px 8px; box-shadow: 0 5px 0 #3a1c0e; transition: transform .12s, background .12s }
 .move:hover:not(:disabled) { background: #fff; transform: translateY(-3px) }
@@ -126,6 +126,7 @@ table.fn { border-collapse: collapse; width: 100% } .fn th, .fn td { text-align:
 .fn code { font-size: 16px; color: var(--note) }
 footer { font-size: 16px; color: var(--soft) }
 
+@media (min-width: 1500px) and (min-height: 880px) { .wall, .windows { zoom: 1.28 } }
 @media (max-width: 860px) {
   body { font-size: 17px; line-height: 1.38 }
   .wall { grid-template-columns: minmax(0, 1fr); gap: 14px; padding-bottom: 14px; align-content: center }
@@ -140,7 +141,7 @@ footer { font-size: 16px; color: var(--soft) }
   .notes { flex-wrap: nowrap; gap: 5px } .notes li { flex: 1 1 0; min-width: 0; height: 92px; overflow: hidden; padding: 8px 9px; font-size: 15px; line-height: 1.2 } .notes li:last-child { flex: 0 0 178px } .notes li:not(:last-child) { white-space: nowrap }
   .playing .say { grid-template-columns: minmax(0, 1fr) }
   .windows { grid-template-columns: 1fr 1fr; gap: 6px 12px }
-  .pane { height: 98px; margin-top: 10px; border-radius: 50px 50px 0 0 } .pane svg { width: 108px; margin-left: -54px }
+  .pane { height: 98px; margin-top: 10px; border-radius: 50px 50px 0 0 }
   .plate { font-size: 15px } .move { min-height: 54px; margin-top: 7px; font-size: 18px }
   .till, .pair { grid-template-columns: minmax(0, 1fr) }
   .fn, .fn tbody, .fn tr, .fn td { display: block } .fn thead { display: none } .fn td { border: 0; padding: 0 } .fn tr { padding: 10px 0; border-bottom: 1px solid #ffffff2b }

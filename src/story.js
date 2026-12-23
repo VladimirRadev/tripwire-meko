@@ -57,9 +57,10 @@ export function tell(result, customer, before = []) {
   return [`Stopped. ${customer.name} keeps ${eur(customer.eur)}.`, `${test}Alone, the ${who} would score this ${own}. ${why}`]
 }
 
+// What the agent saw, not what came of it: a note is written for a blocked move too.
 export const NOTE = {
-  login_fail_burst: '15 wrong passwords', login_success: 'Logged in from a new device', support_request: 'Caller changed the phone number',
-  device_bind: 'New phone in the app', payee_add: 'New account, 1 EUR test', payout: 'Tried to send everything',
+  login_fail_burst: '15 wrong passwords', login_success: 'Login from a new device', support_request: 'Caller wants a new phone number',
+  device_bind: 'Wants to add a new phone', payee_add: 'New account, 1 EUR test', payout: 'Wants to send everything',
 }
 
 // One Meko call in plain words. `found` is the number of results that came back.

@@ -108,9 +108,12 @@ test('a reply that Meko marks as retryable is asked again, any other error is no
   const once = server([reset, '{"message_id": "m1"}'])
   assert.deepEqual(await once.call('conversation_add_message', {}), { message_id: 'm1' })
   assert.equal(once.asked(), 2)
+  // Meko sometimes does not know a conversation yet that it created a moment ago; nothing was written then.
+  const lag = server(['{"error": "not_found", "detail": "Conversation 5c not found"}', '{"message_id": "m2"}'])
+  assert.deepEqual(await lag.call('conversation_add_message', {}), { message_id: 'm2' })
   const always = server([reset])
   await assert.rejects(always.call('conversation_add_message', {}), /lookup_failed/)
-  assert.equal(always.asked(), 4)
+  assert.equal(always.asked(), 6)
   const final = server(['{"error": "forbidden"}'])
   await assert.rejects(final.call('memory_add', {}), /forbidden/)
   assert.equal(final.asked(), 1)

@@ -111,11 +111,14 @@ $('windows').onclick = async (ev) => {
   buttons()
   if (r.stopped) store.set(encode(h))
   const text = tell(r, c, h.at ? h.customers[0].decisions : [])
-  if (r.stopped && h.at === 1) return end(text, true)
+  if (r.stopped && h.at === 1) { end(text, true); return refocus() }
   say(text, r.stopped ? [['Pick another customer', second]] : [])
-  if (r.stopped) $('acts').firstChild.focus({ preventScroll: true })
+  refocus()
   busy = false
 }
+
+// A clicked move gets disabled and loses the keyboard focus: hand it to the next thing to press.
+const refocus = () => (document.querySelector('#acts button') ?? document.querySelector('.move:not(:disabled)')).focus({ preventScroll: true })
 
 async function second() {
   if (h.at === 0) print(`${clock(h.customers[0].decisions.at(-1).t + 60)}  An analyst confirms the case`, await reviewCase(h))
@@ -220,6 +223,8 @@ $('live').onclick = async () => {
     stat(err instanceof SyntaxError || err instanceof TypeError ? 'The cloud run does not answer now. The game in your browser works without it.' : err.message)
   } finally { $('live').disabled = false }
 }
+
+addEventListener('hashchange', () => location.reload())
 
 // ---- opening: a shared poster, a thief who comes back, or a new one ----
 const mine = store.get(), code = location.hash.slice(1)

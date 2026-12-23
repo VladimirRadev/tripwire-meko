@@ -1,33 +1,42 @@
-# Tripwire: fraud agents that remember the attacker
+# Tripwire: rob our bank, you will only get one try
 
-**Live demo:** https://tripwire.vladimirradev.workers.dev · **Built for** ContextCon "Remember Everything" (YugabyteDB Meko), Theme 03: fraud · MIT licence
+**Play it:** https://tripwire.vladimirradev.workers.dev (nothing to install, no key) · **Built for** ContextCon "Remember Everything" (YugabyteDB Meko), Theme 03: fraud · MIT licence
 
-A bank's fraud agents each watch one channel. The login agent sees failed logins. The support agent sees a caller who wants to change the phone number. The payments agent sees a new payee and a payout. Each signal on its own looks harmless, so an account takeover walks through all four. Tripwire gives the four agents **one shared memory in Meko**: a risk signal written by one agent is recalled by the next, and every confirmed attack becomes a pattern in a knowledge base, so the same ring is usually blocked at the first event on the next victim, the next day as well.
+You are the thief. Rosa has 5,366 EUR in her account, and you have four moves: guess the password, call support, add a phone, move the money. You get a few moves in, and then you are stopped. So you try Emil, with the same phone. You are blocked at the first move, because the bank remembers you.
 
-![Recorded run: baseline versus Meko](docs/img/top.png)
+![The first screen: four agents, four moves](docs/img/first.png)
 
-## Results (one recorded run against the real Meko cloud)
+The bank has four fraud agents, and each one sees one channel. They share **one memory in Meko**. The wall in the picture is that memory:
 
-2 days × 1,000 synthetic bank events, 18 planted account takeovers from 4 fraud rings, 6 travellers per day that look like attackers. The baseline is the **same agents and the same rules with private memory**.
+- A yellow note is a risk signal that one agent saves (`memory_add`) and every other agent can find (`memory_search`).
+- When an analyst confirms the case, the notes become one pattern. Meko promotes it (`memory_promote`), and every agent finds it (`knowledgebase_search`). That pattern is the wanted poster.
 
-| | Private memory | Meko shared memory |
-|---|---:|---:|
-| Takeovers (money left the bank) | 4 | **0** |
-| Money lost | 21,560 EUR | **0 EUR** |
-| Attacks stopped before money left | 14 / 18 | **18 / 18** |
-| Mean steps early (of 5 or 6) | 1.0 | **3.44 (day 1), 3.67 (day 2)** |
-| False-positive blocks | 0 | 1 (cleared, see trace 4) |
-| Step-ups shown to real customers | 0 | 7 |
-| Events the agents had to act on | 181 | **131** |
+![The poster: blocked at the first move](docs/img/poster.png)
 
-Meko quality, measured in the same run:
+The poster belongs to the visitor and has a link to share. The link contains only a code of the moves, for example `#abc123-gsp-s`. The page replays the robbery from that code, so nothing is stored about anybody.
 
-- **Recall:** Meko returned 51 of 51 earlier signals on the account (36 of them from other channels) and 14 of 14 pattern indicators that an in-process shared memory receiving the same writes would return. A pattern promoted with `memory_promote` was searchable at the first poll every time (18 of 18).
-- **Latency (p50 / p95):** `memory_search` 707 / 833 ms, `knowledgebase_search` 540 / 620 ms, `memory_add` 389 / 564 ms, `context_search` 1,106 / 1,355 ms, `conversation_add_message` 663 / 740 ms.
-- **Calls:** 149 memory adds, 149 memory searches, 149 knowledge searches, 30 context searches, 131 trace messages in 94 case conversations, 18 promotions, 18 case-file artifacts, 30 token-usage records.
-- **Tokens:** `context_search` reported 40,000 tokens saved over the 30 playbook lookups. The case writer used 9,118 input and 2,900 output tokens for 30 notes.
+## What is real and what is not
 
-The full run, every decision and every Meko id, is in [`public/data/benchmark.json`](public/data/benchmark.json). How each number is counted: [docs/METHODOLOGY.md](docs/METHODOLOGY.md).
+| | |
+|---|---|
+| **The game** | Runs in your browser without a limit. The scores, the rules, the agents and the Meko adapter are the same files as in the benchmark (`src/score.js`, `src/engine.js`, `src/memory-meko.js`). Only the server is replaced by a small stand-in (`src/meko-local.js`). |
+| **"Run it against the real Meko cloud"** | Sends the visitor's own robbery to the real Meko cloud, event by event, and prints every call with its time and the conversation ids. Limited to 5 runs a day for all visitors, because the free plan does not renew. |
+| **The numbers below** | Two recorded runs against the real Meko cloud, every decision and every id in `public/data/`. |
+| **The bank** | Invented. The customers, the events and the thieves are synthetic. Phone numbers come from the range that is reserved for films, addresses from the range that is reserved for documentation, and the thief's account number has check digits that cannot exist. |
+
+## Results
+
+2 days of 1,000 synthetic bank events each, with 18 planted robberies by 4 rings and 6 travellers a day who look like thieves. The same agents and the same rules run twice: each agent with a memory of its own, and all with one shared memory in Meko.
+
+@@TABLE@@
+
+**The harder second day.** @@QUIET@@
+
+Quality of Meko in the same runs:
+
+@@QUALITY@@
+
+Every number comes from [`public/data/benchmark.json`](public/data/benchmark.json) and [`public/data/benchmark-quiet.json`](public/data/benchmark-quiet.json). How each one is counted: [docs/METHODOLOGY.md](docs/METHODOLOGY.md). The page [`measured.html`](https://tripwire.vladimirradev.workers.dev/measured.html) shows every robbery and every decision.
 
 ## How it works
 
@@ -53,22 +62,17 @@ The full run, every decision and every Meko id, is in [`public/data/benchmark.js
 5. Every gated decision is a message in a Meko conversation for that account case (`conversation_add_message` with input, output, reasoning, plan and the score breakdown), and the model's tokens go to `track_token_usage`.
 6. When an analyst (60 minutes after a stop) or a chargeback (180 minutes after a payout) confirms an attack, the analyst agent reads the case's signals from Meko, writes the pattern, promotes it into the patterns knowledge base and stores the case file as an artifact. A cleared false positive writes nothing.
 
-![Every takeover, step by step](docs/img/attacks.png)
 
 ## Judges' guide: each criterion and where to check it
 
-| Criterion | Proof |
+| Criterion | Where to look |
 |---|---|
-| **Use of Meko (30%)** | Conversations: one per account case, 94 in the run (`src/memory-meko.js` `caseOf`). Memory: signals via `memory_add`/`memory_search`. Learning: confirmed patterns via `memory_promote`. Knowledge: playbook document via `knowledgebase_upload_document`, patterns via `knowledgebase_search`, playbook in prompt via `context_search`. Artifacts: case files via `artifact_put`. Decision tracing: `conversation_add_message` with reasoning and plan, `track_token_usage`. Sharing: four agents (`tripwire-login`, `-support`, `-device`, `-payments`) plus `tripwire-analyst` share two datapacks. |
-| **Best use of shared memory** | The agents build on each other's learning: [docs/TRACES.md](docs/TRACES.md) traces 1 to 3 show a signal or pattern written by one agent changing another agent's decision, with the Meko ids. |
-| **Impact (25%)** | 21,560 EUR of takeovers prevented, all 18 attacks stopped, 2.4 to 2.7 steps earlier than the baseline (3.4 to 3.7 steps before the payout), at the cost of 1 false-positive block in 2,000 events. |
-| **Technical execution (20%)** | 18 unit tests (`npm test`) and an offline dry run in GitHub Actions; a seeded generator, so every number reproduces (each benchmark run gets its own tag and trusts only its own patterns and signals, so a rerun on the same datapacks is not helped by an earlier run); Meko recall measured against an in-process reference (51/51, 14/14); the live demo is capped by a Durable Object at 5 runs a day, and each signed step is accepted once, so a replayed state cannot spend the free tier; the model proxy needs a token. |
-| **Innovation (15%)** | Memory as a security control: the attacker's infrastructure is remembered across channels and across days, and a playbook rule (no SMS after a phone change) is applied because another agent's memory says the phone was changed. |
-| **Presentation (10%)** | The live page shows the comparison, the per-victim timeline, the clickable traces and a live run; the video walks through the same. |
-
-Also expected by Theme 03, and met: ~2,000 events with planted takeovers; only risk signals and confirmed patterns saved; a multi-agent system; caught-before-takeover, false-positive and steps-early numbers; at least 3 trace walkthroughs; a baseline comparison.
-
-![Decision traces](docs/img/traces.png)
+| **Use of Meko (30%)** | Play once and scroll down: the receipt lists every call of your own robbery. Conversations: one per customer case. Memory: `memory_add`, `memory_search`. Learning: `memory_promote` turns a confirmed case into collective knowledge. Knowledge: the uploaded fraud playbook and the patterns, with `knowledgebase_search` and `context_search`. Artifacts: the case file, `artifact_put`. Decision tracing: `conversation_add_message` with score, rule, reasons and plan, and `track_token_usage`. Sharing: four channel agents and one analyst agent on two datapacks. All in [`src/memory-meko.js`](src/memory-meko.js). |
+| **Best use of shared memory** | The stop of customer one: the device agent alone would allow the new phone (0.45), and the notes of two other agents make it a block (0.85). The stop of customer two: a pattern that another agent helped to write. Four walkthroughs with Meko ids: [docs/TRACES.md](docs/TRACES.md). |
+| **Impact (25%)** | Money and customers in both recorded runs, against the same agents without sharing. The cost is shown too: one real customer blocked by mistake in each run's 2,000 events. |
+| **Technical execution (20%)** | @@TESTS@@ tests (`npm test`). They play every possible order of clicks and check that no order takes the money, that customer two is always blocked, that the page and the benchmark take the same decisions, and that a cloud run gives the browser's result. The live run is signed, each step is accepted once, and a daily cap protects the free plan. |
+| **Innovation (15%)** | The judge is the attacker. The memory is felt from the other side: it is the reason why the second try fails. |
+| **Presentation (10%)** | One question and four buttons, on a phone, with a keyboard, and with reduced motion. |
 
 ## Run it yourself
 
@@ -113,9 +117,20 @@ The benchmark spends about 150 searches of each kind from Meko's free allowance 
 | `src/worker.js` | Cloudflare Worker: page, live run, model proxy, daily cap |
 | `scripts/bench.mjs` | The recorded run: baseline and Meko, recall, latency |
 
+## Path to production
+
+1. Connect real event streams: each channel agent needs a feed from its own system and the `localScore` rules of that bank.
+2. Give each agent its own Meko identity with write access to the signals datapack only. The analyst agent alone writes patterns.
+3. Keep the analyst in the loop: a pattern is promoted only after a person confirms the case. A cleared case writes nothing.
+4. Add an expiry for patterns: phone numbers and addresses get new owners.
+5. Run beside the existing fraud system without blocking anybody, compare, and then switch on step-ups before blocks.
+
+The first users would be the fraud teams of small banks and payment firms, where login, support and payments are watched by different tools.
+
 ## Honest limits
 
-- The data is synthetic. The rings, thresholds and delays are stated in [docs/METHODOLOGY.md](docs/METHODOLOGY.md); a real bank would tune them.
-- In the baseline a confirmed label reaches only the agent of the channel that decided. That is the point being tested, and it is stated as an assumption.
-- Meko's self-learning report marked 34 of the playbook searches as finding little, because the 2.5 KB playbook does not cover every event description; the decisions do not depend on it.
-- Postgres inside the context (AMP) is not available on Meko's free plan, so it is not used.
+- The data is synthetic. The rings, thresholds and delays are stated in [docs/METHODOLOGY.md](docs/METHODOLOGY.md), and a real bank would tune them.
+- A thief who changes the phone, the device, the address and the account starts from zero. The memory knows only what it has seen. The notes of the four agents still stop them on the way, as with customer one.
+- In the run without sharing, a confirmed case reaches only the agent that decided. That is the thing being tested, and it is an assumption.
+- In the game the thief always talks the customer into reading out a code. So a step-up slows the thief down and only a block stops them.
+- Postgres inside the context is not part of Meko's free cloud plan, so it is not used.

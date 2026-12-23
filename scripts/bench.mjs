@@ -14,14 +14,16 @@ const cfg = JSON.parse(readFileSync(new URL('../data/meko.json', import.meta.url
 const workerUrl = process.env.WORKER_URL ?? 'https://tripwire.vladimirradev.workers.dev'
 const adminToken = process.env.ADMIN_TOKEN ?? JSON.parse(readFileSync(`${process.env.HOME}/.config/hackathons/tripwire.json`, 'utf8')).admin_token
 const runTag = process.env.RUN_TAG ?? `bench${Date.now().toString(36)}`
-let days = [1, 2].map((n) => generateDay({ day: n }))
+// QUIET=1: on day 2 the known rings come back without failed logins, from new addresses and with new mule accounts.
+const quiet = !!process.env.QUIET
+let days = [1, 2].map((n) => generateDay({ day: n, quiet }))
 if (process.env.SMOKE) {
   // Two victims of one ring only: checks the whole Meko path for a few dozen calls.
   const truth = days[0].truth.filter((t) => t.ring === 'ring-B').slice(0, 2)
   const keep = new Set(truth.map((t) => t.account))
   days = [{ ...days[0], truth, events: days[0].events.filter((e) => keep.has(e.account)) }]
 }
-const outFile = process.env.SMOKE ? 'smoke.json' : 'benchmark.json'
+const outFile = process.env.SMOKE ? 'smoke.json' : quiet ? 'benchmark-quiet.json' : 'benchmark.json'
 const slim = ({ parts, ...d }) => ({ ...d, parts })
 
 // Baseline: same agents, each with a private memory.

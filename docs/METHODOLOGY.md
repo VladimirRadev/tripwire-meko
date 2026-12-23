@@ -14,6 +14,27 @@ This page says exactly how the numbers in the README are produced, so a judge ca
 - A takeover has 5 or 6 steps: failed-login burst, (SIM swap only) phone change at support, login from a hosting IP on a new device in a new country, emulator device bind, new payee with a 1 EUR test transfer, payout of 2,000 to 9,000 EUR.
 - **Hard negatives.** Six travellers per day log in from a hotel VPN on a new phone, add a payee and pay out. They look like an attack to any single channel.
 
+## The quiet second day (`generateDay({ day: 2, quiet: true })`)
+
+A second recorded run changes one thing. On day 2 the rings that the bank already knows (A and B) come back quietly:
+
+- They already have the password, so there is no burst of failed logins. Their robbery has one step less.
+- They use new addresses, as in the first run, and also a **new account for the money**, because the bank reported the old one.
+- They keep their device, and ring A keeps its phone number.
+
+Ring D is new on day 2, as in the first run, and it behaves as before. The random numbers are the same, so everything else in the day stays the same.
+
+The page counts how many of the 6 returning robberies are stopped **at the first move**, and how many customers are robbed over both days. This scenario was chosen because it is hard for private memory: the payments agent knows only the old account number. A thief who also changes the device and the phone would not be recognised by any pattern, in either setup.
+
+## The thief game (`src/game.js`)
+
+- A visitor's click becomes one or two ordinary events of one channel. `src/engine.js` and `src/score.js` decide exactly as in the benchmark; a test compares the page with the plain engine for every possible order of clicks.
+- Two moves have a condition. A new phone can be added only with the password or the customer's phone number. Money moves only from a registered phone.
+- The visitor's tactic is `otp_phish`, the tactic of rings B and D: the thief talks the customer into reading out the code. A step-up therefore never stops the visitor, and only a block does.
+- Customer one is attacked from 01:10. The analyst confirms the case 60 minutes after the stop. Customer two is attacked at 08:14.
+- The amounts, 5,366 EUR and 7,316 EUR, are the payouts of the first two victims in the recorded run without sharing. The names Rosa and Emil are invented.
+- "The same clicks without shared memory" is computed in the browser with `LocalMemory({ shared: false })`: the visitor's clicks, then the moves that are left.
+
 ## The agents (`src/score.js`, `src/engine.js`)
 
 - Each channel agent scores only its own event (`localScore`, between 0 and 0.5).
@@ -54,7 +75,8 @@ Assumption to state openly: in the baseline the label reaches only the channel t
 
 ```sh
 npm test                 # unit tests, offline
-node scripts/dry.mjs -v  # baseline versus shared, offline, in-process memory
+node scripts/dry.mjs -v  # baseline versus shared, offline, in-process memory (add -q for the quiet second day)
 node scripts/setup-meko.mjs   # creates two datapacks and uploads docs/playbook.md (needs MEKO_API_KEY)
 node scripts/bench.mjs   # real run against Meko (needs ADMIN_TOKEN of your deployed Worker for the case writer); writes public/data/benchmark.json
+QUIET=1 node scripts/bench.mjs   # the run with the quiet second day; writes public/data/benchmark-quiet.json
 ```

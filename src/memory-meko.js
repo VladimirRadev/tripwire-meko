@@ -10,6 +10,9 @@ import { describe, entities } from './sim.js'
 
 const IOC_RE = /\b(ip|device|phone|iban)=([^\s,;|)]+)/g
 export const PAT_RE = /\bPAT-[A-Za-z0-9-]+/
+// Meko ranks the patterns that contain the asked fact first, but a ring that came often has many of them.
+// With 5 results the right one was cut off in a real run (23 Dec 2026).
+const PATTERN_LIMIT = 50
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 export function parseIocs(text) {
@@ -46,7 +49,7 @@ export class MekoMemory {
     const ents = entities(e)
     if (!ents.length) return []
     const conv = await this.caseOf(e.account)
-    const res = await this.call('knowledgebase_search', { query: `confirmed attack pattern ${ents.join(' ')}`, conversation_id: conv, datapack_id: this.patternsPack, limit: 5 })
+    const res = await this.call('knowledgebase_search', { query: `confirmed attack pattern ${ents.join(' ')}`, conversation_id: conv, datapack_id: this.patternsPack, limit: PATTERN_LIMIT })
     const hits = []
     for (const r of res.results ?? []) {
       const iocs = new Set(parseIocs(r.chunk_text))
@@ -108,7 +111,7 @@ export class MekoMemory {
     await this.call('artifact_put', { filename: `case-${this.runTag}-${account}.md`, content_base64: b64(report), content_type: 'text/markdown', conversation_id: conv, datapack_id: this.signalsPack, agent_id: 'tripwire-analyst' })
     // Promotion is indexed asynchronously; wait until the next search can see it.
     for (let i = 0; i < this.pollTries; i++) {
-      const res = await this.call('knowledgebase_search', { query: `confirmed attack pattern ${iocs.slice(0, 3).join(' ')}`, conversation_id: conv, datapack_id: this.patternsPack, limit: 5 })
+      const res = await this.call('knowledgebase_search', { query: `confirmed attack pattern ${iocs.slice(0, 3).join(' ')}`, conversation_id: conv, datapack_id: this.patternsPack, limit: PATTERN_LIMIT })
       if ((res.results ?? []).some((r) => r.chunk_text?.includes(id))) return { id, iocs, visibleAfterPolls: i }
       await sleep(this.pollMs)
     }

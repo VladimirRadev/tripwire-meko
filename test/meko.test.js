@@ -93,3 +93,39 @@ test('a benchmark run trusts only its own patterns and signals', async () => {
   await own.addSignal('a1', e, 0.4)
   assert.deepEqual((await own.signals('a1')).map((s) => s.run), ['t'])
 })
+
+test('a reply that Meko marks as retryable is asked again, any other error is not', async () => {
+  const server = (replies) => {
+    let n = 0
+    const fetchFn = async (url, init) => {
+      const body = JSON.parse(init.body)
+      const text = body.method === 'tools/call' ? replies[Math.min(n++, replies.length - 1)] : '{}'
+      return Response.json({ jsonrpc: '2.0', id: body.id, result: { content: [{ type: 'text', text }] } })
+    }
+    return { call: mekoClient({ apiKey: 'k', fetchFn, retryMs: 0 }), asked: () => n }
+  }
+  const reset = '{"error": "lookup_failed", "detail": "Connection reset by peer", "retryable": true}'
+  const once = server([reset, '{"message_id": "m1"}'])
+  assert.deepEqual(await once.call('conversation_add_message', {}), { message_id: 'm1' })
+  assert.equal(once.asked(), 2)
+  const always = server([reset])
+  await assert.rejects(always.call('conversation_add_message', {}), /lookup_failed/)
+  assert.equal(always.asked(), 4)
+  const final = server(['{"error": "forbidden"}'])
+  await assert.rejects(final.call('memory_add', {}), /forbidden/)
+  assert.equal(final.asked(), 1)
+})
+
+test('the right pattern is found when many older patterns of the same ring rank before it', async () => {
+  const f = fakeMeko()
+  const older = Array.from({ length: 12 }, (_, i) => ({ chunk_text: `CONFIRMED ATTACK PATTERN PAT-old-${i} IOCs: ip=9.9.9.9` }))
+  const call = async (name, a) => {
+    const data = await f.call(name, a)
+    return name === 'knowledgebase_search' ? { results: [...older, ...data.results].slice(0, a.limit ?? 10) } : data
+  }
+  const m = new MekoMemory({ call, signalsPack: 'S', patternsPack: 'P', runTag: 't', pollMs: 0, pollTries: 2, ownPatternsOnly: true })
+  const e = { id: 'e1', t: 1, account: 'a1', channel: 'login', type: 'login_fail_burst', fails: 20, ip: '9.9.9.9', ipType: 'hosting' }
+  await m.addSignal('a1', e, 0.4)
+  assert.equal((await m.confirm('a1', { reason: 'r' })).visibleAfterPolls, 0)
+  assert.deepEqual(await m.patterns({ ...e, account: 'a2' }), [{ entity: 'ip=9.9.9.9', patternId: 'PAT-t-1' }])
+})

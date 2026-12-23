@@ -3,7 +3,7 @@
 
 export const MEKO_MCP_URL = 'https://mcp.mekodata.ai/mcp'
 
-export function mekoClient({ apiKey, url = MEKO_MCP_URL, fetchFn = fetch, onCall = () => {} }) {
+export function mekoClient({ apiKey, url = MEKO_MCP_URL, fetchFn = fetch, onCall = () => {}, retryMs = 700 }) {
   let id = 0
   let session = null
   let ready = null
@@ -28,17 +28,21 @@ export function mekoClient({ apiKey, url = MEKO_MCP_URL, fetchFn = fetch, onCall
     return ready
   }
 
-  // Calls a Meko tool and returns its parsed JSON payload. Tool-level errors come back as text.
+  // Calls a Meko tool and returns its parsed JSON payload. Tool-level errors come back as text. Only an error that
+  // Meko itself marks as retryable is asked again (3 times): for any other one we cannot know whether it was written.
   return async function call(name, args) {
     await init()
-    const started = Date.now()
-    const result = await rpc('tools/call', { name, arguments: args })
-    const text = result?.content?.[0]?.text ?? ''
-    onCall(name, Date.now() - started)
-    let data
-    try { data = JSON.parse(text) } catch { throw new Error(`Meko ${name}: ${text.slice(0, 300)}`) }
-    if (result.isError || (data && typeof data === 'object' && !Array.isArray(data) && data.error)) throw new Error(`Meko ${name}: ${text.slice(0, 300)}`)
-    return data
+    for (let left = 3; ; left--) {
+      const started = Date.now()
+      const result = await rpc('tools/call', { name, arguments: args })
+      const text = result?.content?.[0]?.text ?? ''
+      onCall(name, Date.now() - started)
+      let data
+      try { data = JSON.parse(text) } catch { throw new Error(`Meko ${name}: ${text.slice(0, 300)}`) }
+      if (!result.isError && !(data && typeof data === 'object' && !Array.isArray(data) && data.error)) return data
+      if (!data?.retryable || !left) throw new Error(`Meko ${name}: ${text.slice(0, 300)}`)
+      await new Promise((r) => setTimeout(r, retryMs * (4 - left)))
+    }
   }
 }
 

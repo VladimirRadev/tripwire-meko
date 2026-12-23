@@ -3,66 +3,62 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tripwire: fraud agents that remember the attacker (Meko)</title>
+<title>How we measured the bank that remembers</title>
 <meta name="description" content="Four fraud agents, one shared memory in Meko. Measured on 2,000 synthetic bank events: account takeovers caught before the money leaves, against the same agents with private memory.">
+<link rel="stylesheet" href="thief.css">
 <style>
-:root { --bg:#0e1116; --panel:#161b22; --line:#2a313c; --text:#e6edf3; --mute:#8b949e; --good:#3fb950; --bad:#f85149; --warn:#d29922; --acc:#58a6ff; }
-* { box-sizing:border-box }
-body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif }
+:root { --bg:#0f2a22; --panel:#17382d; --line:#2f5a4a; --text:#f5ebd3; --mute:#a9c4b4; --good:#8fd694; --bad:#ff8478; --warn:#f7cf47; --acc:#e0ae4c }
+body { font-size:17px }
 main { max-width:1100px; margin:0 auto; padding:28px 20px 60px }
-h1 { font-size:30px; margin:0 0 6px } h2 { font-size:20px; margin:36px 0 10px } h3 { font-size:16px; margin:0 0 6px }
-p.lead { color:var(--mute); margin:0 0 18px; max-width:820px }
+h1 { font:400 clamp(34px,5vw,56px)/1.05 Holtwood,serif; margin:8px 0 14px } h2 { font-size:26px; line-height:1.2; margin:48px 0 10px } h3 { font-size:19px; margin:0 0 6px }
+p.lead { margin:0 0 22px; max-width:70ch } main p { max-width:80ch }
 a { color:var(--acc) }
 .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px }
-.tile { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px }
-.tile .k { color:var(--mute); font-size:13px } .tile .v { font-size:26px; font-weight:650 } .tile .s { color:var(--mute); font-size:13px }
+.tile { background:var(--panel); border:1px solid var(--line); padding:14px }
+.tile .k { color:var(--mute); font-size:16px } .tile .v { font:400 30px/1.2 Holtwood,serif } .tile .s { color:var(--mute); font-size:16px }
 .good { color:var(--good) } .bad { color:var(--bad) } .warn { color:var(--warn) } .mute { color:var(--mute) }
-table { width:100%; border-collapse:collapse; background:var(--panel); border:1px solid var(--line); border-radius:10px; overflow:hidden }
+table { width:100%; border-collapse:collapse; background:var(--panel); border:1px solid var(--line); overflow:hidden }
 th,td { padding:8px 10px; border-bottom:1px solid var(--line); text-align:right; font-variant-numeric:tabular-nums }
-th:first-child,td:first-child { text-align:left } th { color:var(--mute); font-weight:500; font-size:13px }
-.steps { display:flex; gap:3px } .st { width:22px; height:16px; border-radius:3px; background:#2d333b }
-.st.caught { background:var(--good) } .st.after { background:#1f3324 } .st.lost { background:var(--bad) }
+th:first-child,td:first-child { text-align:left } th { color:var(--mute); font-weight:600; font-size:15px }
+.steps { display:flex; gap:3px } .st { width:22px; height:16px; border-radius:3px; background:#3a6353 }
+.st.caught { background:var(--good) } .st.after { background:#1f4638 } .st.lost { background:var(--bad) }
 .cases { display:grid; grid-template-columns:300px 1fr; gap:12px }
-.list { background:var(--panel); border:1px solid var(--line); border-radius:10px; max-height:520px; overflow:auto }
-.list button { all:unset; display:block; width:100%; box-sizing:border-box; padding:8px 12px; border-bottom:1px solid var(--line); cursor:pointer; font-size:13px }
-.list button:hover,.list button[aria-current=true] { background:#1f2630 }
-.card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px }
-.pill { display:inline-block; padding:1px 8px; border-radius:20px; font-size:12px; border:1px solid var(--line) }
+.list { background:var(--panel); border:1px solid var(--line); max-height:520px; overflow:auto }
+.list button { all:unset; display:block; width:100%; box-sizing:border-box; padding:8px 12px; border-bottom:1px solid var(--line); cursor:pointer; font-size:15px }
+.list button:hover,.list button[aria-current=true] { background:#24503f }
+.card { background:var(--panel); border:1px solid var(--line); padding:16px }
+.pill { display:inline-block; padding:1px 8px; font-size:14px; border:1px solid var(--line) }
 .pill.block { border-color:var(--bad); color:var(--bad) } .pill.step_up { border-color:var(--warn); color:var(--warn) } .pill.allow { color:var(--mute) }
-code,.mono { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px }
+code,.mono { font-family:Typed,monospace; font-size:14.5px } .mono { overflow-wrap:anywhere }
 ul.tight { margin:6px 0; padding-left:18px }
-.feed { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px; max-height:420px; overflow:auto; font-size:13px }
-.feed div { padding:3px 0; border-bottom:1px dashed var(--line) }
-button.run { background:var(--acc); color:#04111f; border:0; border-radius:8px; padding:10px 16px; font-weight:650; cursor:pointer; font-size:15px }
-button.run:disabled { opacity:.5; cursor:default }
 .flow { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:12px }
-footer { margin-top:40px; color:var(--mute); font-size:13px }
-@media (max-width:760px){ .cases { grid-template-columns:1fr } }
+footer { margin-top:48px }
+@media (max-width:760px){ .cases { grid-template-columns:minmax(0,1fr) } .wide { overflow-x:auto } }
 </style>
 </head>
 <body>
 <main>
-<h1>Tripwire: remember the attacker</h1>
-<p class="lead">Four fraud agents watch one bank: <b>login</b>, <b>support</b>, <b>device</b> and <b>payments</b>. Each sees only its own channel. In Tripwire they share one memory in <a href="https://mekodata.ai">Meko</a>: risk signals go into a signals datapack, confirmed attack patterns are promoted into a patterns knowledge base, and every decision is written as a trace. The baseline is the same four agents with private memory. All numbers below come from one recorded run against the real Meko cloud on 2,000 synthetic events.</p>
+<p><a href="./">Back to the bank</a></p>
+<h1>How we measured</h1>
+<p class="lead">The thief game shows one robbery. This page shows 18 of them, hidden in 2,000 synthetic bank events and run against the real Meko cloud. The same four agents run twice: once with a memory of their own, once with one shared memory in Meko. Nothing else changes.</p>
 
 <div class="tiles" id="tiles"><div class="tile mute">Loading the recorded run...</div></div>
 
 <h2>Baseline versus shared memory</h2>
-<table id="cmp"></table>
+<div class="wide"><table id="cmp"></table></div>
 <p class="mute" id="cmpnote"></p>
 
-<h2>Every planted takeover, step by step</h2>
-<p class="mute">Each row is one victim. A takeover has 5 or 6 steps; the payout is the last. Green = the step where the agents stopped it. Red = the money left.</p>
-<table id="attacks"></table>
+<h2>The harder second day</h2>
+<p id="quietlead" class="mute"></p>
+<div class="wide"><table id="quiet"></table></div>
+
+<h2>Every planted robbery, step by step</h2>
+<p class="mute">The first run. Each row is one customer. A robbery has 5 or 6 steps, and the payout is the last one. Green is the step where the agents stopped it. Red means that the money left.</p>
+<div class="wide"><table id="attacks"></table></div>
 
 <h2>Decision traces from Meko</h2>
 <p class="mute">Every step-up and block, with the signals the agent recalled from the other channels, the confirmed patterns it matched, and the note the case-writer model wrote. Each one is stored as a message in a Meko conversation (ids shown).</p>
 <div class="cases"><div class="list" id="caselist"></div><div class="card" id="case">Pick a decision.</div></div>
-
-<h2>Live run against Meko</h2>
-<p class="mute">Runs a fresh 36-event day (two attacks, one traveller) through the four agents, one event per request, against the real Meko datapacks. Each run spends free-tier searches, so there are 5 runs per day for everyone.</p>
-<button class="run" id="live">Run live</button> <span id="livestat" class="mute"></span>
-<div class="feed" id="feed" hidden></div>
 
 <h2>How the agents use Meko</h2>
 <div class="flow">
@@ -81,6 +77,14 @@ const eur = (n) => n.toLocaleString('en-US') + ' EUR'
 const sum = (days, k) => days.reduce((s, d) => s + d.summary[k], 0)
 
 fetch('data/benchmark.json').then((r) => r.json()).then(render).catch(() => { $('tiles').innerHTML = '<div class="tile">The recorded run is not available.</div>' })
+
+fetch('data/benchmark-quiet.json').then((r) => r.json()).then((q) => {
+  const by = (days) => Object.fromEntries(days[1].summary.perAttack.map((a) => [a.account, a]))
+  const own = by(q.baseline.days), all = by(q.meko.days), back = Object.values(all).filter((a) => a.ring !== 'ring-D')
+  const first = (m) => back.filter((a) => m[a.account].caught && m[a.account].caughtStep === 1).length, gone = (m) => back.filter((a) => m[a.account].takeover).length
+  $('quietlead').textContent = `A second run with one change. On day 2 the known rings come back quietly: they already have the password, so there are no failed logins, and they use new addresses and a new account for the money. They keep their device and their phone number. They rob ${back.length} customers. At the first move, private memory stops ${first(own)} of ${back.length} and shared memory stops ${first(all)} of ${back.length}. Over both days private memory loses ${sum(q.baseline.days, 'takeovers')} of 18 customers and ${eur(sum(q.baseline.days, 'eurLost'))}, shared memory ${sum(q.meko.days, 'takeovers')} and ${eur(sum(q.meko.days, 'eurLost'))}.`
+  $('quiet').innerHTML = '<tr><th>Customer, quiet day 2</th><th>Ring</th><th>Private memory</th><th>Meko shared memory</th></tr>' + Object.values(all).map((a) => `<tr><td class="mono">${esc(a.account)}</td><td>${esc(a.ring)} <span class="mute">${a.ring === 'ring-D' ? 'new today' : 'came back'}</span></td><td>${bar(own[a.account])}</td><td>${bar(a)}</td></tr>`).join('')
+}).catch(() => { $('quietlead').textContent = 'The second run is not available.' })
 
 function render(b) {
   const B = b.baseline.days, M = b.meko.days
@@ -131,32 +135,6 @@ function caseHtml(d) {
   ${d.attack ? `<p class="mute">Ground truth: ${esc(d.attack.ring)} attack, step ${d.attack.step} of ${d.attack.steps}.</p>` : '<p class="mute">Ground truth: legitimate customer.</p>'}`
 }
 
-$('live').onclick = async () => {
-  const btn = $('live'), feed = $('feed'), stat = $('livestat')
-  btn.disabled = true; feed.hidden = false; feed.innerHTML = ''
-  const log = (html) => { const div = document.createElement('div'); div.innerHTML = html; feed.prepend(div) }
-  try {
-    let res = await post('/api/live/start', {})
-    if (res.error) throw new Error(res.error)
-    stat.textContent = `run ${res.runTag}: ${res.events.length} events, ${res.truth.length} planted attacks`
-    let { carry, sig } = res
-    const total = res.events.length, attacks = res.truth.length
-    for (let i = 0; i < total; i++) {
-      res = await post('/api/live/step', { carry, sig })
-      if (res.error) throw new Error(res.error)
-      if (res.done) break
-      ;({ carry, sig } = res)
-      const d = res.decision
-      if (d?.gate) log(`<span class="pill ${d.action}">${d.action.replace('_', '-')}</span> <b>${esc(d.channel)}</b> ${esc(d.desc)} <span class="mute">risk ${d.risk}${d.recalled?.length ? `, recalled ${d.recalled.length} signals` : ''}${d.patternHits?.length ? `, pattern ${esc(d.patternHits[0].patternId)}` : ''}</span>${d.reasoning ? `<br><span class="mute">${esc(d.reasoning)}</span>` : ''}`)
-      stat.textContent = `run ${carry.runTag}: event ${i + 1}/${total}`
-    }
-    const o = Object.values(carry.state.outcomes)
-    stat.textContent = `run ${carry.runTag} done: ${o.filter((x) => x.caught).length}/${attacks} attacks stopped, ${o.filter((x) => x.takeover).length} takeovers`
-  } catch (err) {
-    stat.textContent = err.message
-  } finally { btn.disabled = false }
-}
-async function post(path, body) { const r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); return r.json() }
 </script>
 </body>
 </html>

@@ -75,15 +75,20 @@ export function newHeist(seed, memory) {
     customers: CUSTOMERS.map((c) => ({ ...c, moves: '', decisions: [], stopped: false, gone: false })),
   }
   h.memory = memory ?? new MekoMemory({
-    call: async (name, args) => { const data = await call(name, args); calls.push(describeCall(name, args, data)); return data },
+    call: async (name, args) => { const data = await call(name, args); calls.push(describeCall(name, args, data, 'you')); return data },
     signalsPack: 'signals', patternsPack: 'patterns', runTag: 'you', pollMs: 0,
   })
   return h
 }
 
-// One line per Meko call: the function, what was asked, how much came back.
-export function describeCall(name, args, data) {
-  return { name, asked: args.query ?? args.text ?? args.title ?? args.filename ?? args.output ?? '', found: Array.isArray(data?.results) && !data.results[0]?.event ? data.results.length : null }
+// One line per Meko call: the function, what was asked, how much came back. The real knowledge search always
+// returns its nearest texts, so only a pattern of this run that names one of the asked facts counts as found.
+// The real memory search also returns memories that Meko derives from messages; only the agents' signals count.
+export function describeCall(name, args, data, runTag) {
+  const facts = name === 'knowledgebase_search' ? parseIocs(args.query) : []
+  const results = name.endsWith('_search') && Array.isArray(data?.results) ? data.results : null
+  const found = results?.filter((r) => (facts.length ? r.chunk_text.includes(`PAT-${runTag}-`) && parseIocs(r.chunk_text).some((x) => facts.includes(x)) : r.metadata?.kind === 'signal'))
+  return { name, asked: args.query ?? args.text ?? args.title ?? args.filename ?? args.output ?? '', found: found?.length ?? null }
 }
 
 export async function play(h, move) {

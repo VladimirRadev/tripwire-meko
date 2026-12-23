@@ -118,6 +118,7 @@ code, .typed { font-family: Typed, Courier, monospace }
 .receipt ol { list-style: none; margin: 0; padding: 0 }
 .receipt li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; padding: 2px 0 }
 .receipt li b { overflow-wrap: anywhere } .receipt li span { grid-column: 1 / -1; color: #5b5038; overflow-wrap: anywhere }
+.receipt li i { font-style: normal; color: #5b5038 } .receipt .ids { margin: 6px 0; font-size: 13px; color: #5b5038; overflow-wrap: anywhere } .receipt .case { margin: 6px 0; padding: 8px 10px; background: #f3e6c4 }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 16px 0 }
 .pair > div { padding: 18px 20px; background: #ffffff12 } .pair strong { display: block; font: 400 clamp(26px, 4vw, 42px)/1.05 Holtwood, serif; margin-bottom: 6px }
 .pair .lost strong { color: #ff8478 } .pair .kept strong { color: var(--note) }

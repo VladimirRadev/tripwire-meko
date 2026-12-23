@@ -189,7 +189,37 @@ $('how').innerHTML = `
 <section><h2>Does it work for more than one thief?</h2><p>We ran 2,000 synthetic bank events with 18 planted robberies against the real Meko cloud. With a memory of their own, the four agents lost 4 of 18 customers and 21,560 EUR. With one shared memory they lost none. One real customer was blocked by mistake. <a href="measured.html">See every robbery and every decision.</a></p></section>
 <section><h2>How to beat this bank</h2><p>Come back with a new phone, a new device, a new address and a new account. The memory knows only what it has seen. That costs a real thief money every time, and that is the point.</p></section>
 <footer>Everything here is invented: the bank, the customers and your phone number, which comes from a range that is reserved for films and examples. <a href="https://github.com/VladimirRadev/tripwire-meko">Code and method</a> (MIT). Built for ContextCon by YugabyteDB.</footer>`
-$('live').onclick = async () => { $('livestat').textContent = 'The live run is being connected.' }
+const post = async (path, body) => (await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })).json()
+$('live').onclick = async () => {
+  const stat = (t) => { $('livestat').textContent = t }
+  if (!h.customers[1].stopped) return stat('Rob the bank first. Then your own robbery can go to the real cloud.')
+  $('live').disabled = true
+  const mine = h.customers.flatMap((c) => c.decisions), seen = []
+  let calls = 0, ms = 0
+  try {
+    let r = await post('api/live/start', { code: encode(h) })
+    if (r.error) throw new Error(r.error)
+    $('receipt').innerHTML = `<h3>REAL MEKO CLOUD, RUN ${esc(r.runTag)}</h3>`
+    for (;;) {
+      stat(`Event ${seen.length + 1} goes to the Meko cloud.`)
+      r = await post('api/live/step', { carry: r.carry, sig: r.sig })
+      if (r.error) throw new Error(r.error)
+      if (r.done) break
+      calls += r.calls.length; ms += r.calls.reduce((s, c) => s + c.ms, 0)
+      const d = r.decision
+      if (!d) continue
+      seen.push(d)
+      print(`${clock(d.t)}  ${AGENT[d.channel]}: ${d.action.replace('_', '-')}, score ${d.risk.toFixed(2)}`, r.calls)
+      $('receipt').insertAdjacentHTML('beforeend', `<p class="ids">conversation ${esc(d.trace?.conversationId)}<br>message ${esc(d.trace?.messageId)}</p>`)
+      if (d.reasoning) $('receipt').insertAdjacentHTML('beforeend', `<p class="case"><b>${d.llm ? 'Case note by the model' : 'Case note'}:</b> ${esc(d.reasoning)}</p>`)
+      $('receipt').scrollTop = $('receipt').scrollHeight
+    }
+    const same = seen.length === mine.length && seen.every((d, i) => d.action === mine[i].action && d.risk === mine[i].risk)
+    stat(`Done: ${calls} calls to the Meko cloud, ${(ms / 1000).toFixed(1)} seconds of waiting for answers. ${same ? 'Every score and every decision is the same as in your browser.' : 'The cloud did not take the same decisions as your browser. The receipt shows what it found.'}`)
+  } catch (err) {
+    stat(err instanceof SyntaxError || err instanceof TypeError ? 'The cloud run does not answer now. The game in your browser works without it.' : err.message)
+  } finally { $('live').disabled = false }
+}
 
 // ---- opening: a shared poster, a thief who comes back, or a new one ----
 const mine = store.get(), code = location.hash.slice(1)

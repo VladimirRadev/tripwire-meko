@@ -9,7 +9,7 @@
 import { describe, entities } from './sim.js'
 
 const IOC_RE = /\b(ip|device|phone|iban)=([^\s,;|)]+)/g
-const PAT_RE = /\bPAT-[A-Za-z0-9-]+/
+export const PAT_RE = /\bPAT-[A-Za-z0-9-]+/
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 export function parseIocs(text) {
